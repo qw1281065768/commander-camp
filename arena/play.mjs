@@ -1,6 +1,6 @@
 import { createMatch, stepMatch } from './engine.mjs';
 import { BOTS } from './bots.mjs';
-import { Campaign, STAGES, TRIAL_CHALLENGER, CAMPAIGN_STORAGE_KEY } from './campaign.mjs?v=0.6.2';
+import { BONUS_STAGE, Campaign, STAGES, TRIAL_CHALLENGER, CAMPAIGN_STORAGE_KEY } from './campaign.mjs?v=0.6.3';
 import { ArenaRenderer } from './renderer.mjs';
 import { CombatAudio } from './audio.mjs';
 import { collectHighlights } from './highlights.mjs';
@@ -57,12 +57,9 @@ function restoreDraft() {
   } catch { /* Ignore damaged drafts. */ }
   $('reply-install-button').disabled = !$('reply-text').value.trim();
 }
-function nextStage() {
-  return Math.min(campaign.state.selectedChallenger?.completedCount || 0, STAGES.length - 1);
-}
-function lobbyStage() {
-  return nextStage();
-}
+const bonusIndex = STAGES.length;
+const stageAt = index => index === bonusIndex ? BONUS_STAGE : STAGES[index];
+const nextStage = () => campaign.state.selectedChallenger?.completedCount || 0;
 function ensureChallenger() {
   if (campaign.state.selectedChallenger) return;
   campaign.addChallenger(TRIAL_CHALLENGER);
@@ -78,8 +75,9 @@ function cancelCurrent() {
 }
 function previewStage() {
   const challenger = campaign.state.selectedChallenger;
-  const bot = BOTS.find(item => item.id === STAGES[selectedStage].botId);
-  match = createMatch({strategies:[challenger?.strategy || PRESETS[0], bot.strategy], seed:42});
+  const stage = stageAt(selectedStage);
+  const opponent = stage.strategy || BOTS.find(item => item.id === stage.botId).strategy;
+  match = createMatch({strategies:[challenger?.strategy || TRIAL_CHALLENGER, opponent], seed:42});
   finishElapsed = 0;
   updateBattle();
   renderer.render(match, {paused:true, intro:true});
@@ -98,7 +96,7 @@ function renderLobby() {
   $('challenger-summary').textContent = challenger ? '自动出招，你只管看好戏。' : '已经准备好了，直接开始吧。';
   $('progress-label').textContent = challenger ? `${challenger.completedCount} / ${STAGES.length} 关已通关` : '从第一关开始';
   const active = playback === 'playing' || playback === 'paused';
-  const targetStage = lobbyStage();
+  const targetStage = nextStage();
   $('stage-list').innerHTML = STAGES.map((stage,index) => {
     const cleared = Boolean(challenger && index < challenger.completedCount);
     const locked = index > (challenger?.completedCount || 0);
@@ -107,8 +105,8 @@ function renderLobby() {
     return `<div class="stage-item" data-state="${cleared ? 'cleared' : locked ? 'locked' : 'current'}"${current ? ' aria-current="step"' : ''}><span class="stage-number">${String(index+1).padStart(2,'0')}</span><span class="stage-copy"><strong>${escape(stage.title)}</strong><small>${escape(stage.subtitle)}</small></span><span class="stage-status">${status}</span></div>`;
   }).join('');
   $('challenge-button').disabled = !challenger || active;
-  $('challenge-button').textContent = active ? '正在挑战' : challenger?.completedCount === STAGES.length ? '再战最终关 →' : result && !result.won ? '再试一次 →' : targetStage === 0 ? '开始挑战 →' : '继续挑战 →';
-  $('campaign-status').textContent = challenger?.completedCount === STAGES.length ? '三关全通！' : `下一战 · 第 ${targetStage+1} 关 · ${STAGES[targetStage].title}`;
+  $('challenge-button').textContent = active ? '正在挑战' : targetStage === bonusIndex ? '加赛：挑战截锋 →' : result && !result.won ? '再试一次 →' : targetStage === 0 ? '开始挑战 →' : '继续挑战 →';
+  $('campaign-status').textContent = targetStage === bonusIndex ? '三关全通 · 加赛已解锁' : `下一战 · 第 ${targetStage+1} 关 · ${STAGES[targetStage].title}`;
 }
 function installChallenger(strategy) {
   const added = campaign.addChallenger(strategy);
@@ -148,14 +146,14 @@ async function importFile(file) {
 function startChallenge(index = selectedStage) {
   if (playback === 'playing' || playback === 'paused') return;
   try {
-    const next = campaign.start(index);
+    const next = index === bonusIndex ? campaign.startBonus() : campaign.start(index);
     importSequence++;
     selectedStage = index; match = next;
     result = null; highlights = new Map(); shownHighlight = null; lastHighlightEvent = -1;
     playback = document.hidden ? 'paused' : 'playing'; countdown = 1.5; accumulator = 0; previousTime = null; finishElapsed = 0;
     $('result-panel').hidden = true;
     $('import-error').hidden = true;
-    $('import-status').textContent = `「${match.fighters[0].name}」正在挑战第 ${index+1} 关。`;
+    $('import-status').textContent = `「${match.fighters[0].name}」${index === bonusIndex ? '正在加赛挑战截锋。' : `正在挑战第 ${index+1} 关。`}`;
     audio.reset(); void audio.unlock();
     persist(); renderLobby(); updateBattle();
     $('battle-section').focus({preventScroll:true});
@@ -176,7 +174,8 @@ function finishChallenge() {
   }
   result = {...settled, seed:match.seed};
   playback = 'finished'; accumulator = 0; countdown = 0; finishElapsed = 0;
-  $('import-status').textContent = `「${match.fighters[0].name}」本局${settled.won ? '获胜' : match.winner === 'draw' ? '平局' : '落败'} · 已通关 ${settled.completedCount} / 3 关。`;
+  const outcome = settled.won ? '获胜' : match.winner === 'draw' ? '平局' : '落败';
+  $('import-status').textContent = selectedStage === bonusIndex ? `「${match.fighters[0].name}」加赛${outcome} · 保留三关通关记录。` : `「${match.fighters[0].name}」本局${outcome} · 已通关 ${settled.completedCount} / 3 关。`;
   persist(); renderLobby(); renderResult(); updateBattle();
   $('result-panel').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
@@ -185,16 +184,17 @@ function renderResult() {
   const won = match.winner === 0;
   const draw = match.winner === 'draw';
   const allCleared = result.completedCount === STAGES.length;
+  const bonus = selectedStage === bonusIndex;
   $('result-panel').hidden = false;
   $('result-panel').dataset.outcome = won ? 'win' : draw ? 'draw' : 'loss';
-  $('result-title').textContent = won ? (allCleared ? '三关通关，擂台属于你！' : `第 ${selectedStage+1} 关，挑战成功！`) : draw ? '平局，再决一次胜负。' : '挑战未通过，换个思路再来。';
-  $('result-copy').textContent = won ? (allCleared ? `「${match.fighters[0].name}」打通了整座擂台。` : '下一位守关者已就位。') : `${draw ? '再来一局，决出胜负。' : '你的进度已保留。'}${STAGES[selectedStage].hint}`;
+  $('result-title').textContent = bonus ? (won ? '加赛获胜，打败截锋！' : draw ? '加赛战平' : '加赛落败') : won ? (allCleared ? '三关全通，加赛解锁！' : `第 ${selectedStage+1} 关，挑战成功！`) : draw ? '平局，再决一次胜负。' : '挑战未通过，换个思路再来。';
+  $('result-copy').textContent = bonus ? (won ? '你赢了这场加赛。' : `三关记录保留。${BONUS_STAGE.hint}`) : won ? (allCleared ? '用当前打法加赛，挑战截锋。' : '下一位守关者已就位。') : `${draw ? '再来一局，决出胜负。' : '你的进度已保留。'}${stageAt(selectedStage).hint}`;
   const a = match.fighters[0], b = match.fighters[1];
   $('result-stats').innerHTML = `<span><b>${Math.ceil(a.hp)} : ${Math.ceil(b.hp)}</b>剩余血量</span><span><b>${a.stats.maxCombo} HIT</b>最高连击</span><span><b>${a.stats.blocks}</b>成功格挡</span><span><b>${match.time.toFixed(1)} 秒</b>${match.finishReason === 'knockout' ? '击倒结束' : '时间到'}</span>`;
   $('result-next-button').hidden = !won || allCleared;
   $('result-next-button').textContent = '继续挑战 →';
   $('result-retry-button').hidden = won && !allCleared;
-  $('result-retry-button').textContent = allCleared ? '再战最终关 →' : '再试一次 →';
+  $('result-retry-button').textContent = bonus ? '再打一场加赛 →' : allCleared ? '加赛：挑战截锋 →' : '再试一次 →';
   $('result-improve-button').textContent = won && allCleared ? '创建新的挑战者' : '让 AI 改进打法';
 }
 function captureHighlights() {
@@ -218,7 +218,7 @@ function updateBattle() {
   }
   const seconds = Math.max(0,Math.ceil(match.duration-match.time));
   $('clock').textContent = `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
-  $('battle-heading').textContent = `第 ${selectedStage+1} 关 · ${STAGES[selectedStage].title}`;
+  $('battle-heading').textContent = selectedStage === bonusIndex ? BONUS_STAGE.title : `第 ${selectedStage+1} 关 · ${STAGES[selectedStage].title}`;
   $('battle-state').textContent = {ready:'准备上场',playing:'对战中',paused:'已暂停',finished:'挑战结束'}[playback];
   $('battle-intro').hidden = playback === 'finished' || (playback === 'playing' && countdown <= 0);
   $('battle-intro-title').textContent = playback === 'paused' ? '对战已暂停' : countdown > 0 ? '准备开战' : challenger ? '你的挑战者已就位' : '下一位挑战者，就是你';
@@ -246,7 +246,7 @@ function openCreator(improve = false) {
   importSequence++;
   improvement = improve && result ? {
     strategy:clone(match.strategies[0]),
-    report:{stage:STAGES[selectedStage].title,opponent:match.fighters[1].name,result:match.winner===0?'win':match.winner==='draw'?'draw':'loss',time:match.time,remainingHP:match.fighters.map(f=>f.hp),stats:match.fighters.map(f=>f.stats),hint:STAGES[selectedStage].hint},
+    report:{stage:stageAt(selectedStage).title,opponent:match.fighters[1].name,result:match.winner===0?'win':match.winner==='draw'?'draw':'loss',time:match.time,remainingHP:match.fighters.map(f=>f.hp),stats:match.fighters.map(f=>f.stats),hint:stageAt(selectedStage).hint},
   } : null;
   if (playback === 'playing') { playback = 'paused'; accumulator = 0; updateBattle(); }
   $('reply-error').hidden = true; $('repair-copy-button').hidden = true;
@@ -314,7 +314,7 @@ $('remove-challenger-button').addEventListener('click', () => {
   persist(); renderLobby(); previewStage();
   $('import-status').textContent='已移除挑战者，可重新上传脚本。';
 });
-$('challenge-button').addEventListener('click', () => startChallenge(lobbyStage()));
+$('challenge-button').addEventListener('click', () => startChallenge(nextStage()));
 $('pause-button').addEventListener('click', () => {
   if (playback!=='playing'&&playback!=='paused') return;
   playback=playback==='playing'?'paused':'playing'; accumulator=0; previousTime=null;

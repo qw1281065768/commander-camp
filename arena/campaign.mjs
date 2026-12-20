@@ -1,5 +1,6 @@
 import { createMatch, PRESETS, RULESET_VERSION, validateStrategy } from './engine.mjs';
 import { BOTS } from './bots.mjs';
+import { BONUS_OPPONENT } from './bonus-bot.mjs';
 
 export const CAMPAIGN_SCHEMA_VERSION = 1;
 export const MAX_CHALLENGERS = 8;
@@ -20,6 +21,11 @@ export const STAGES = freeze([
   { id: 'veteran', botId: BOTS[1].id, title: '进阶斗士', subtitle: '应对拳腿与必杀', description: '对手会组合拳腿、命中追击，并在能量满后使用必杀。', hint: '观察对手起手和收招，保留体力防守与还击。' },
   { id: 'master', botId: BOTS[2].id, title: '高手战术师', subtitle: '让打法经得住变化', description: '对手根据公开交手记录调整防守、投技和进退。', hint: '反复使用同一招可能被针对，尝试有目的地变化节奏。' },
 ]);
+
+export const BONUS_STAGE = freeze({
+  id: 'exhibition', title: '加赛 · 截锋', strategy: BONUS_OPPONENT,
+  hint: '截锋会用突进拳截住中距离起手，轻拳打中就会追击。试着改变进攻节奏。',
+});
 
 function normalize(input) {
   const result = validateStrategy(input);
@@ -146,20 +152,28 @@ export class Campaign {
   }
 
   start(stageIndex) {
+    if (!Number.isInteger(stageIndex) || stageIndex < 0 || stageIndex >= STAGES.length) throw new Error('关卡不存在，请选择第一至第三关。');
+    return this.#start(stageIndex, STAGES[stageIndex]);
+  }
+
+  startBonus() {
+    return this.#start(STAGES.length, BONUS_STAGE);
+  }
+
+  #start(stageIndex, stage) {
     const challenger = this.#challengers.find(entry => entry.id === this.#selectedId);
     if (!challenger) throw new Error('请先导入并选择一位挑战者。');
-    if (!Number.isInteger(stageIndex) || stageIndex < 0 || stageIndex >= STAGES.length) throw new Error('关卡不存在，请选择第一至第三关。');
-    if (stageIndex > challenger.completedCount) throw new Error('这一关尚未解锁，请先赢下前一关。');
+    if (stageIndex > challenger.completedCount) throw new Error(stage === BONUS_STAGE ? '加赛尚未解锁，请先打通前三关。' : '这一关尚未解锁，请先赢下前一关。');
     if (this.#nextAttempt > MAX_ATTEMPT) throw new Error('本地尝试编号已用完，请重新建立闯关记录。');
     const number = this.#nextAttempt;
     const seed = 41 + number;
-    const stage = STAGES[stageIndex];
-    const opponent = BOTS.find(bot => bot.id === stage.botId).strategy;
+    const { strategy: bonusStrategy, ...stageInfo } = stage;
+    const opponent = bonusStrategy || BOTS.find(bot => bot.id === stage.botId).strategy;
     const match = createMatch({ strategies: [challenger.strategy, opponent], seed });
     // The engine only reads strategies. Freeze this match's own normalized
     // copies so the in-progress script cannot drift from its captured entrant.
     freeze(match.strategies);
-    const attempt = snapshot({ id: `attempt-${number}`, challengerId: challenger.id, stageIndex, stageId: stage.id, stage, seed, strategy: challenger.strategy });
+    const attempt = snapshot({ id: `attempt-${number}`, challengerId: challenger.id, stageIndex, stageId: stage.id, stage: stageInfo, seed, strategy: challenger.strategy });
     this.#nextAttempt++;
     this.#active = { match, snapshot: attempt, strategies: JSON.stringify(match.strategies) };
     return match;
@@ -188,7 +202,7 @@ export class Campaign {
       return rejected('对局结果不完整或与开始时不一致，请重新挑战。');
     }
     const won = match.winner === 0;
-    const newlyCompleted = won && active.snapshot.stageIndex === challenger.completedCount;
+    const newlyCompleted = won && active.snapshot.stageIndex < STAGES.length && active.snapshot.stageIndex === challenger.completedCount;
     if (newlyCompleted) challenger.completedCount++;
     this.cancel();
     return { accepted: true, won, newlyCompleted, challengerId: challenger.id, stageIndex: active.snapshot.stageIndex, completedCount: challenger.completedCount, reason: won ? '挑战成功。' : match.winner === 'draw' ? '本局平局，尚未通关。' : '本局落败，可以再次挑战。' };
