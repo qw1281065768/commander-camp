@@ -1,0 +1,186 @@
+{
+  "id": "示例-读招反击",
+  "name": "自定义示例 · 读招反击",
+  "tagline": "格挡读招 · 升龙反击",
+  "description": "可直接导入的中文策略范例。以当前反击流为起点，展示依据对手动作、距离和自身资源选择防守与反击。欢迎修改规则并用固定基准比较效果。",
+  "rules": [
+    {
+      "label": "抓住对手起手，超必杀迎击",
+      "when": {
+        "all": [
+          {
+            "field": "self.meter",
+            "op": "gte",
+            "value": 100
+          },
+          {
+            "field": "distance",
+            "op": "lte",
+            "value": 235
+          },
+          {
+            "any": [
+              {
+                "field": "opponent.phase",
+                "op": "eq",
+                "value": "windup"
+              },
+              {
+                "field": "self.hp",
+                "op": "lt",
+                "value": 85
+              }
+            ]
+          }
+        ]
+      },
+      "action": "special"
+    },
+    {
+      "label": "命中确认，接升龙拳",
+      "when": {
+        "all": [
+          {
+            "field": "self.canCancel",
+            "op": "eq",
+            "value": 1
+          },
+          {
+            "field": "distance",
+            "op": "lte",
+            "value": 115
+          }
+        ]
+      },
+      "action": "uppercut"
+    },
+    {
+      "label": "对手跃起，升龙拳迎击",
+      "when": {
+        "all": [
+          {
+            "field": "opponent.z",
+            "op": "gt",
+            "value": 28
+          },
+          {
+            "field": "distance",
+            "op": "lte",
+            "value": 112
+          }
+        ]
+      },
+      "action": "uppercut"
+    },
+    {
+      "label": "跃至空中，以飞踢切入",
+      "when": {
+        "all": [
+          {
+            "field": "self.z",
+            "op": "gt",
+            "value": 18
+          },
+          {
+            "field": "distance",
+            "op": "lte",
+            "value": 165
+          }
+        ]
+      },
+      "action": "airkick"
+    },
+    {
+      "label": "体力不足，后撤恢复",
+      "when": {
+        "field": "self.stamina",
+        "op": "lt",
+        "value": 18
+      },
+      "action": "retreat"
+    },
+    {
+      "label": "对手贴身，后闪保持距离",
+      "when": {
+        "all": [
+          {
+            "field": "distance",
+            "op": "lt",
+            "value": 105
+          },
+          {
+            "field": "self.stamina",
+            "op": "gt",
+            "value": 40
+          }
+        ]
+      },
+      "action": "dodge"
+    },
+    {
+      "label": "低扫截击近身进攻",
+      "when": {
+        "field": "distance",
+        "op": "lte",
+        "value": 125
+      },
+      "action": "sweep"
+    },
+    {
+      "label": "读到上身起手，格挡迎击",
+      "when": {
+        "all": [
+          {
+            "field": "distance",
+            "op": "lt",
+            "value": 167
+          },
+          {
+            "field": "opponent.phase",
+            "op": "eq",
+            "value": "windup"
+          },
+          {
+            "any": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "jab"
+              },
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "heavy"
+              },
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "kick"
+              },
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "dash"
+              }
+            ]
+          }
+        ]
+      },
+      "action": "guard"
+    },
+    {
+      "label": "中距离踢击截击",
+      "when": {
+        "field": "distance",
+        "op": "lte",
+        "value": 159
+      },
+      "action": "kick"
+    },
+    {
+      "label": "向对手接近",
+      "when": null,
+      "action": "move"
+    }
+  ]
+}

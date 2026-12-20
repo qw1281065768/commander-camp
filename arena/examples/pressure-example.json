@@ -1,0 +1,190 @@
+{
+  "id": "示例-压迫连段",
+  "name": "自定义示例 · 压迫连段",
+  "tagline": "拳腿压制 · 命中追击",
+  "description": "可直接导入的中文策略范例。以当前强攻流为起点，展示命中取消、对空、低扫和超必杀的优先级。欢迎修改规则并用固定基准比较效果。",
+  "rules": [
+    {
+      "label": "命中确认或收招破绽，超必杀追击",
+      "when": {
+        "all": [
+          {
+            "field": "self.meter",
+            "op": "gte",
+            "value": 100
+          },
+          {
+            "field": "distance",
+            "op": "lte",
+            "value": 180
+          },
+          {
+            "any": [
+              {
+                "field": "self.canCancel",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "opponent.phase",
+                "op": "eq",
+                "value": "recovery"
+              },
+              {
+                "field": "self.hp",
+                "op": "lt",
+                "value": 70
+              }
+            ]
+          }
+        ]
+      },
+      "action": "special"
+    },
+    {
+      "label": "命中确认，轻拳接重拳",
+      "when": {
+        "all": [
+          {
+            "field": "self.canCancel",
+            "op": "eq",
+            "value": 1
+          },
+          {
+            "field": "distance",
+            "op": "lte",
+            "value": 122
+          }
+        ]
+      },
+      "action": "heavy"
+    },
+    {
+      "label": "对手跃起，升龙拳迎击",
+      "when": {
+        "all": [
+          {
+            "field": "opponent.z",
+            "op": "gt",
+            "value": 28
+          },
+          {
+            "field": "distance",
+            "op": "lte",
+            "value": 112
+          }
+        ]
+      },
+      "action": "uppercut"
+    },
+    {
+      "label": "跃至空中，以飞踢切入",
+      "when": {
+        "all": [
+          {
+            "field": "self.z",
+            "op": "gt",
+            "value": 18
+          },
+          {
+            "field": "distance",
+            "op": "lte",
+            "value": 165
+          }
+        ]
+      },
+      "action": "airkick"
+    },
+    {
+      "label": "体力不足，后撤恢复",
+      "when": {
+        "field": "self.stamina",
+        "op": "lt",
+        "value": 16
+      },
+      "action": "retreat"
+    },
+    {
+      "label": "对手防守，以扫堂腿破局",
+      "when": {
+        "all": [
+          {
+            "field": "distance",
+            "op": "lte",
+            "value": 126
+          },
+          {
+            "any": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "guard"
+              },
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "duck"
+              }
+            ]
+          }
+        ]
+      },
+      "action": "sweep"
+    },
+    {
+      "label": "近身轻拳，寻找连段",
+      "when": {
+        "field": "distance",
+        "op": "lte",
+        "value": 104
+      },
+      "action": "jab"
+    },
+    {
+      "label": "距离较远，以突进拳接近",
+      "when": {
+        "all": [
+          {
+            "field": "distance",
+            "op": "gt",
+            "value": 175
+          },
+          {
+            "field": "distance",
+            "op": "lt",
+            "value": 330
+          },
+          {
+            "field": "self.stamina",
+            "op": "gt",
+            "value": 42
+          }
+        ]
+      },
+      "action": "dash"
+    },
+    {
+      "label": "踢击惩罚收招",
+      "when": {
+        "all": [
+          {
+            "field": "distance",
+            "op": "lte",
+            "value": 159
+          },
+          {
+            "field": "opponent.phase",
+            "op": "eq",
+            "value": "recovery"
+          }
+        ]
+      },
+      "action": "kick"
+    },
+    {
+      "label": "前进压迫",
+      "when": null,
+      "action": "move"
+    }
+  ]
+}
