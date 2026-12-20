@@ -7,12 +7,13 @@ import { BOTS } from './bots.mjs';
 import { initOnlineArena } from './online.mjs';
 import { replayAgrees } from './api-client.mjs';
 import { evaluateDuel } from './duel.mjs';
+import { ACTION_HELP, describeFighter, describeExchange } from './commentary.mjs';
 
 const $ = id => document.getElementById(id);
 const clone = value => JSON.parse(JSON.stringify(value));
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 const storageKey = 'circuit-arena-history-v2';
-const phaseNames = { idle:'观察', windup:'前摇', active:'生效', recovery:'恢复' };
+const phaseNames = { idle:'观察', windup:'正在起手', active:'招式生效', recovery:'出招后恢复' };
 let strategies = [clone(BOTS[2].strategy), clone(BOTS[2].strategy)];
 const sources = ['巅峰人机 · 公开脚本', '巅峰人机 · 公开脚本'];
 let matchSeed = 42;
@@ -40,6 +41,12 @@ let toastTimer;
 let countdown = 0;
 let finishElapsed = 0;
 let presentationTime = 0;
+let observerClock = 0;
+let exchangeShownAt = -Infinity;
+let shownExchange = null;
+let exchangeCursor = 0;
+let exchangeHistory = [];
+const exchangeResults = new Set(['hit', 'block', 'break', 'miss', 'avoid', 'tech', 'finish']);
 let history = [];
 try { const stored = JSON.parse(localStorage.getItem(storageKey) || '[]'); if (Array.isArray(stored)) history = stored.filter(entry => entry && Array.isArray(entry.names) && Array.isArray(entry.hp) && typeof entry.date === 'string').slice(0,20); } catch { /* Local storage is optional. */ }
 const renderer = new ArenaRenderer($('arena-canvas'));
@@ -58,6 +65,7 @@ function resetMatch() {
   playback = 'ready'; accumulator = 0; lastEventId = -1; recorded = false;
   countdown = 0; finishElapsed = 0; presentationTime = 0;
   decisionRenderKey = '';
+  observerClock = 0; exchangeShownAt = -Infinity; shownExchange = null; exchangeCursor = 0; exchangeHistory = [];
   $('result-overlay').hidden = true;
   $('seed-input').value = String(match.seed);
   $('seed-input').disabled = Boolean(replayContext);
@@ -375,6 +383,61 @@ function renderEvents() {
     return `<div class="event-row event-${team}"><time class="event-time">${time}s</time><span class="event-team">${team === 'system' ? 'SYS' : team.toUpperCase()}</span><span class="event-text" title="${escape(event.text)}">${escape(event.text)}</span></div>`;
   }).join('');
 }
+function renderMoveHelp() {
+  const help = ACTION_HELP[$('move-help-select').value] || ACTION_HELP.jab;
+  $('move-help-summary').textContent = help.summary;
+  $('move-help-counter').textContent = `如何应对：${help.counter}`;
+}
+function renderSpectator() {
+  for (let index = 0; index < 2; index++) {
+    const team = index === 0 ? 'a' : 'b';
+    const info = describeFighter(match, index);
+    $(`move-title-${team}`).textContent = playback === 'ready' ? `${index === 0 ? 'A 苍蓝' : 'B 赤焰'} · 等待开场` : info.title;
+    $(`move-phase-${team}`).textContent = playback === 'ready' ? '准备' : info.phase;
+    $(`move-detail-${team}`).textContent = playback === 'ready' ? '脚本观察距离、血量与对手动作，再选择招式。' : info.detail;
+    $(`intent-${team}`).textContent = playback === 'ready' ? '开场后显示本次动作对应的规则。' : info.reason || '当前没有正在执行的选招规则。';
+  }
+  const latest = describeExchange(match);
+  if (latest && latest.eventId > exchangeCursor) {
+    exchangeCursor = latest.eventId;
+    const previous = exchangeHistory[0];
+    if (previous?.time === latest.time) exchangeHistory[0] = latest;
+    else exchangeHistory.unshift(latest);
+    exchangeHistory = exchangeHistory.slice(0, 3);
+  }
+  // Hold a caption for real reading time even during fast playback. A pause or
+  // event step always catches up to the exact simulation state immediately.
+  if (latest && (!shownExchange || playback !== 'playing' || observerClock - exchangeShownAt >= 1.8)) {
+    if (shownExchange?.eventId !== latest.eventId) {
+      shownExchange = latest; exchangeShownAt = observerClock;
+    }
+  }
+  const event = shownExchange;
+  $('exchange-card').dataset.tone = event?.tone || 'info';
+  $('exchange-time').textContent = event ? `${event.time.toFixed(2)} 秒` : '准备开场';
+  $('exchange-title').textContent = event?.title || '先看走位，再看攻防。';
+  $('exchange-detail').textContent = event?.detail || '点击「开始对战」。这里解释真实发生的命中、格挡、落空与反击。';
+  $('compact-exchange-title').textContent = $('exchange-title').textContent;
+  $('compact-exchange-detail').textContent = $('exchange-detail').textContent;
+  $('compact-exchange-time').textContent = $('exchange-time').textContent;
+  $('exchange-history').innerHTML = exchangeHistory.map(item => `<li><time>${item.time.toFixed(2)}s</time><span>${escape(item.title)}</span></li>`).join('');
+  $('explain-pause-button').textContent = playback === 'playing' ? '暂停细看' : '继续观战';
+  $('explain-pause-button').disabled = match.status === 'finished';
+}
+function nextExchange() {
+  if (match.status === 'finished') return;
+  playback = 'paused'; countdown = 0; accumulator = 0;
+  const after = match.events.at(-1)?.id || 0;
+  const startedAt = match.time;
+  let found = false;
+  for (let ticks = 0; ticks < 180 && match.status !== 'finished'; ticks++) {
+    advanceTicks(1);
+    if (match.events.some(event => event.id > after && exchangeResults.has(event.type))) { found = true; break; }
+  }
+  audio.process(match); updateUI();
+  if (!found && match.status !== 'finished') toast(`已前进 ${(match.time - startedAt).toFixed(1)} 秒，尚未发生新的命中、格挡或落空。`);
+}
+
 function updateUI() {
   for (let index = 0; index < 2; index++) {
     const team = index === 0 ? 'a' : 'b';
@@ -386,11 +449,9 @@ function updateUI() {
     $(`stamina-${team}`).style.width = `${fighter.stamina}%`;
     const meter = fighter.meter || 0;
     $(`power-fill-${team}`).style.width = `${meter}%`;
-    $(`power-value-${team}`).textContent = meter >= 100 ? 'MAX / READY' : `${Math.floor(meter)}%`;
+    $(`power-value-${team}`).textContent = meter >= 100 ? '满格 · 可释放' : `${Math.floor(meter)}%`;
     $(`power-box-${team}`).classList.toggle('full', meter >= 100);
-    const condition = fighter.knockdownRemaining > 0 ? '倒地' : fighter.hurtRemaining > 0 ? '受击硬直' : phaseNames[fighter.phase] || '观察';
-    $(`action-${team}`).textContent = playback === 'ready' ? `${team.toUpperCase()} · 等待指令` : `${team.toUpperCase()} · ${ACTIONS[fighter.action]?.label || '观察'} / ${condition}`;
-    $(`intent-${team}`).textContent = playback === 'ready' ? '观察习惯 · 寻找破绽' : fighter.lastDecision?.label || fighter.ruleLabel || '观察局势';
+    $(`action-${team}`).textContent = meter >= 100 ? '裂空过载已就绪' : `还需 ${Math.ceil(100 - meter)} 能量`;
   }
   const seconds = Math.max(0, Math.ceil(match.duration - match.time));
   $('clock').textContent = `${String(Math.floor(seconds / 60)).padStart(2,'0')}:${String(seconds % 60).padStart(2,'0')}`;
@@ -408,9 +469,9 @@ function updateUI() {
   $('round-banner').hidden = !(playback === 'ready' || countdown > 0) || match.status === 'finished';
   const fight = countdown > 0 && countdown < .65;
   $('round-banner').classList.toggle('fight', fight);
-  $('round-word').textContent = fight ? 'FIGHT!' : 'READY';
-  $('round-subtitle').textContent = playback === 'ready' ? '加载策略，开始对决' : fight ? 'LET YOUR STRATEGY FIGHT' : '苍蓝 VS 赤焰';
-  updateRules(); renderStats(); renderEvents(); renderDecision();
+  $('round-word').textContent = fight ? '开战！' : '准备开场';
+  $('round-subtitle').textContent = playback === 'ready' ? '点击下方开始对战，或逐次观看交锋' : fight ? '脚本自动交手 · 观察攻防选择' : 'A 苍蓝 VS B 赤焰';
+  updateRules(); renderStats(); renderEvents(); renderDecision(); renderSpectator();
 }
 function finishMatch() {
   if (recorded) return;
@@ -439,6 +500,7 @@ function frame(timestamp) {
   const delta = previousTime ? Math.min((timestamp - previousTime) / 1000, .12) : 0;
   previousTime = timestamp;
   if (playback === 'playing') {
+    observerClock += delta;
     presentationTime += delta * speed;
     if (countdown > 0) countdown = Math.max(0, countdown - delta);
     else {
@@ -525,7 +587,10 @@ $('inspect-button').addEventListener('click', () => {
 });
 $('reset-button').addEventListener('click', () => { resetMatch(); toast('已重置 · 相同策略可以复现相同对局'); });
 $('result-restart').addEventListener('click', () => { if (replayContext) { resetMatch(); togglePlay(); } else nextMatch(); });
-$('step-button').addEventListener('click', () => { playback = 'paused'; countdown = 0; accumulator = 0; advanceTicks(6); audio.process(match); updateUI(); });
+$('step-button').addEventListener('click', nextExchange);
+$('explain-pause-button').addEventListener('click', togglePlay);
+$('move-help-select').addEventListener('change', renderMoveHelp);
+$('moves-guide-button').addEventListener('click', showGuide);
 $('sound-button').addEventListener('click', () => {
   audio.setMuted(!audio.muted);
   if (!audio.muted) audio.unlock();
@@ -616,6 +681,8 @@ document.addEventListener('visibilitychange', () => {
   previousTime = 0;
 });
 $('seed-input').value = String(matchSeed);
+$('move-help-select').innerHTML = Object.entries(ACTION_HELP).map(([action, info]) => `<option value="${action}">${info.title}</option>`).join('');
+$('move-help-select').value = 'jab'; renderMoveHelp();
 renderBots(); renderStrategy(); updateUI(); void runAssessment(0);
 online = initOnlineArena({getStrategy:() => strategies[0],loadReplay,pauseForDialog,notify:toast});
 requestAnimationFrame(frame);

@@ -13,7 +13,7 @@
   <header class="topbar">
     <a class="brand" href="./index.html" aria-label="Circuit 首页"><svg width="31" height="31" viewBox="0 0 32 32" fill="none"><path d="M22 4H10L3 16l7 12h12l7-12-7-12Z" stroke="currentColor" stroke-width="2.5"/><path d="m21 10-7 0-4 6 4 6h7M17 10l-4 6 4 6" stroke="currentColor" stroke-width="2"/></svg><span>CIRCUIT</span><span class="brand-divider"></span><span class="brand-sub">策略竞技场</span></a>
     <nav aria-label="主导航"><span class="nav-active">实验擂台</span><button id="history-button">对战记录 <span id="history-count">0</span></button><button id="guide-button">规则手册 <span>↗</span></button></nav>
-    <div class="build-label"><span class="status-dot"></span> OPEN CHALLENGE <span class="version">v0.5.0</span></div>
+    <div class="build-label"><span class="status-dot"></span> OPEN CHALLENGE <span class="version">v0.5.1</span></div>
   </header>
   <main>
     <section class="intro">
@@ -21,7 +21,7 @@
       <div class="intro-meta"><span class="mode-tag">1 VS 1 · 街机对决</span><button id="focus-button" class="focus-button">⛶ 观战模式</button></div>
     </section>
     <section class="champion-section" aria-labelledby="champion-title">
-      <div><p class="eyebrow">READ. ADAPT. COUNTER.</p><h2 id="champion-title">同一位高手，两种临场选择。</h2><p>记住对手习惯，诱导空挥，确认命中后追击。双方能力与反应约束完全相同。</p></div>
+      <div><p class="eyebrow">READ. ADAPT. COUNTER.</p><h2 id="champion-title">同一位高手，两种临场选择。</h2><p>同招式、同属性、同反应限制。看走位试探、防守反击，以及命中后的连招选择。</p></div>
       <div class="champion-controls"><button id="champion-duel-button" class="button primary">最强 vs 最强 · 开战 ↗</button><button id="next-match-button" class="button secondary">换一局</button><label for="seed-input">对局编号 <input id="seed-input" type="number" min="0" max="4294967295" step="1" value="42" aria-label="对局编号"></label></div>
     </section>
     <div id="replay-notice" class="replay-notice" hidden><div><strong>服务器对局重演</strong><span id="replay-description"></span></div><button id="leave-replay-button">返回本地练习</button></div>
@@ -29,22 +29,32 @@
       <section class="arena-panel" aria-label="对战擂台">
         <div class="panel-heading"><div class="stage-name"><span class="tiny-cross">✦</span> NIGHT DOCK <span>港湾 · 夜战</span></div><div class="match-state"><span id="match-dot" class="status-dot muted"></span><span id="match-status">准备就绪</span></div></div>
         <div class="scoreboard">
-          <div class="fighter-score fighter-a"><div class="fighter-identity"><span class="fighter-badge">01</span><div><span class="fighter-caption">AEGIS / 苍蓝</span><h2 id="name-a">强攻型</h2></div><span id="hp-a" class="hp-number">240</span></div><div class="health-track"><div id="health-a"></div></div><div class="stamina-row"><span>体力</span><div class="stamina-track"><div id="stamina-a"></div></div><span id="energy-a">100</span></div></div>
+          <div class="fighter-score fighter-a"><div class="fighter-identity"><span class="fighter-badge">A</span><div><span class="fighter-caption">A · 苍蓝</span><h2 id="name-a">强攻型</h2></div><span id="hp-a" class="hp-number">240</span></div><div class="health-track"><div id="health-a"></div></div><div class="stamina-row"><span>体力</span><div class="stamina-track"><div id="stamina-a"></div></div><span id="energy-a">100</span></div></div>
           <div class="clock-block"><span class="round-label">ROUND 01</span><strong id="clock">01:00</strong><span id="clock-detail">60 秒 · 1 VS 1</span></div>
-          <div class="fighter-score fighter-b"><div class="fighter-identity"><span class="fighter-badge">02</span><div><span class="fighter-caption">BLAZE / 赤焰</span><h2 id="name-b">反击型</h2></div><span id="hp-b" class="hp-number">240</span></div><div class="health-track"><div id="health-b"></div></div><div class="stamina-row"><span>体力</span><div class="stamina-track"><div id="stamina-b"></div></div><span id="energy-b">100</span></div></div>
+          <div class="fighter-score fighter-b"><div class="fighter-identity"><span class="fighter-badge">B</span><div><span class="fighter-caption">B · 赤焰</span><h2 id="name-b">反击型</h2></div><span id="hp-b" class="hp-number">240</span></div><div class="health-track"><div id="health-b"></div></div><div class="stamina-row"><span>体力</span><div class="stamina-track"><div id="stamina-b"></div></div><span id="energy-b">100</span></div></div>
         </div>
         <div class="viewport">
           <canvas id="arena-canvas" aria-label="苍蓝与赤焰按策略自动进行跳跃、连段和必杀的侧视格斗画面"></canvas>
-          <div id="round-banner" class="round-banner"><span>ROUND 01</span><strong id="round-word">READY</strong><small id="round-subtitle">加载策略，开始对决</small></div>
-          <div class="power-hud"><div id="power-box-a" class="power-box"><div class="power-label"><b>OVERDRIVE</b><span id="power-value-a">0%</span></div><div class="power-track"><div id="power-fill-a"></div></div><div class="power-detail"><span id="action-a">A · 等待指令</span><span>裂空 · 过载</span></div></div><div class="power-divider">⚡</div><div id="power-box-b" class="power-box orange"><div class="power-label"><b>OVERDRIVE</b><span id="power-value-b">0%</span></div><div class="power-track"><div id="power-fill-b"></div></div><div class="power-detail"><span id="action-b">B · 等待指令</span><span>裂空 · 过载</span></div></div></div>
+          <div id="round-banner" class="round-banner"><span>ROUND 01</span><strong id="round-word">准备开场</strong><small id="round-subtitle">点击下方开始对战，或逐次观看交锋</small></div>
+          <div class="power-hud"><div id="power-box-a" class="power-box"><div class="power-label"><b>必杀能量</b><span id="power-value-a">0%</span></div><div class="power-track"><div id="power-fill-a"></div></div><div class="power-detail"><span id="action-a">A · 等待指令</span><span>满格可放必杀</span></div></div><div class="power-divider">⚡</div><div id="power-box-b" class="power-box orange"><div class="power-label"><b>必杀能量</b><span id="power-value-b">0%</span></div><div class="power-track"><div id="power-fill-b"></div></div><div class="power-detail"><span id="action-b">B · 等待指令</span><span>满格可放必杀</span></div></div></div>
           <div id="result-overlay" class="result-overlay" hidden><div class="result-card"><span class="eyebrow">MATCH COMPLETE</span><h2 id="result-title">比赛结束</h2><p id="result-copy"></p><button id="result-restart" class="button primary">下一场对决 <span>↗</span></button></div></div>
           <div id="pause-indicator" class="pause-indicator" hidden>Ⅱ <span>比赛已暂停</span></div>
         </div>
-        <div class="tactical-ribbon" aria-label="双方战术意图"><div><b>A 的判断</b><span id="intent-a">观察习惯 · 寻找破绽</span></div><div><b>B 的判断</b><span id="intent-b">观察习惯 · 寻找破绽</span></div></div>
+        <section class="compact-exchange" aria-label="本次交锋"><div><strong id="compact-exchange-title">先看走位，再看攻防。</strong><time id="compact-exchange-time">准备开场</time></div><p id="compact-exchange-detail">开始对战后，在这里看懂每次交锋。</p></section>
+        <div class="action-cards" aria-label="双方当前动作与释义">
+          <article class="action-card team-a"><div class="action-card-top"><strong id="move-title-a">A 苍蓝 · 等待开场</strong><span id="move-phase-a">准备</span></div><p id="move-detail-a">脚本观察距离、血量与对手动作，再选择招式。</p><div class="move-reason"><b>选招依据</b><span id="intent-a">开场后显示本次动作对应的规则。</span></div></article>
+          <article class="action-card team-b"><div class="action-card-top"><strong id="move-title-b">B 赤焰 · 等待开场</strong><span id="move-phase-b">准备</span></div><p id="move-detail-b">双方招式与属性相同，临场选择各自独立。</p><div class="move-reason"><b>选招依据</b><span id="intent-b">开场后显示本次动作对应的规则。</span></div></article>
+        </div>
         <div class="match-progress"><div id="match-progress-fill"></div></div>
-        <div class="playback-bar"><div class="playback-primary"><button id="play-button" class="button primary"><span id="play-icon">▶</span><span id="play-label">开始对战</span></button><button id="reset-button" class="icon-button" title="重置比赛" aria-label="重置比赛">↺</button><button id="step-button" class="icon-button" title="暂停并前进六个模拟帧" aria-label="前进六个模拟帧">▸|</button></div><div class="speed-group" aria-label="播放速度"><span>速度</span><button data-speed="0.5">0.5×</button><button data-speed="1" class="selected" aria-pressed="true">1×</button><button data-speed="2">2×</button></div><button id="sound-button" class="sound-button" aria-pressed="true">♫ 音效开</button><span class="keyboard-hint"><kbd>SPACE</kbd> 暂停</span></div>
+        <div class="playback-bar"><div class="playback-primary"><button id="play-button" class="button primary"><span id="play-icon">▶</span><span id="play-label">开始对战</span></button><button id="reset-button" class="icon-button" title="重置比赛" aria-label="重置比赛">↺</button><button id="step-button" class="button secondary" title="暂停，推进到下一次命中、格挡或落空；最多推进三秒">下一次交锋 ▸|</button></div><div class="speed-group" aria-label="播放速度"><button data-speed="0.5" aria-pressed="false">慢动作 <small>0.5×</small></button><button data-speed="1" class="selected" aria-pressed="true">正常 <small>1×</small></button><button data-speed="2" aria-pressed="false">快放 <small>2×</small></button></div><button id="sound-button" class="sound-button" aria-pressed="true">♫ 音效开</button><span class="keyboard-hint"><kbd>SPACE</kbd> 暂停</span></div>
       </section>
-      <aside class="strategy-panel" aria-label="策略配置">
+      <aside class="strategy-panel spectator-panel" aria-label="观战解说与打法">
+        <div class="observer-heading"><div><span class="eyebrow">每次出招，都有来由</span><h2>看懂这一回合</h2></div><button id="explain-pause-button" class="text-button">暂停细看</button></div>
+        <section id="exchange-card" class="exchange-card" aria-label="关键交锋解说" aria-live="off"><div class="exchange-meta"><span>最近关键交锋</span><time id="exchange-time">准备开场</time></div><h3 id="exchange-title">先看走位，再看攻防。</h3><p id="exchange-detail">点击「开始对战」。这里解释真实发生的命中、格挡、落空与反击。</p></section>
+        <p class="observer-hint">动作卡显示现在；解说保留最近交锋。用「下一次交锋」停下来逐招看。</p>
+        <ol id="exchange-history" class="exchange-history" aria-label="最近三次关键交锋"></ol>
+        <section class="move-guide" aria-labelledby="move-guide-title"><label id="move-guide-title" for="move-help-select">这招是什么意思？</label><select id="move-help-select" aria-label="查看招式释义"></select><p id="move-help-summary"></p><p id="move-help-counter" class="move-help-counter"></p><button id="moves-guide-button" class="text-button">完整规则与招式参数 ↗</button></section>
+        <details class="strategy-settings"><summary>选手与打法 <span>切换、查看或编辑脚本</span></summary><div class="strategy-settings-content">
         <div class="strategy-title"><div><span class="eyebrow">FIGHT LOGIC</span><h2>选手与打法</h2></div><span class="code-mark">{ }</span></div>
         <div class="fighter-tabs" role="tablist" aria-label="选择选手"><button id="tab-a" class="active" role="tab" aria-selected="true"> <span class="team-dot a"></span> 选手 A <span>↗</span></button><button id="tab-b" role="tab" aria-selected="false"><span class="team-dot b"></span> 选手 B <span>↗</span></button></div>
         <label class="field-label" for="preset-select">加载打法 <span>STRATEGY</span></label>
@@ -55,6 +65,7 @@
         <div id="current-decision" class="current-decision">等待策略执行</div>
         <ol id="rules-list" class="rules-list"></ol>
         <div class="strategy-footer"><button id="edit-button" class="button secondary"><span>⌘</span> 编辑策略脚本 <span>↗</span></button><p><span class="status-dot"></span> 从上到下匹配 · 赛中自动执行</p></div>
+        </div></details>
       </aside>
     </div>
     <section class="duel-analysis" aria-label="批量对战验证"><details><summary>多打几局，检验双方实力 <span>100 场独立对局</span></summary><p>使用当前 A / B 脚本，在编号 1–100 的不同对局中真实模拟。相同高手长期应接近均势，短期可以连胜；不修改属性或补偿输家。</p><button id="duel-test-button" class="button secondary">实测当前双方 100 局</button><div id="duel-test-result" role="status">尚未开始。完成后分别展示胜场、平局与实际攻防数据。</div><a class="tournament-link" href="./tournament-report.json" target="_blank" rel="noopener">查看独立千局验证报告 ↗</a></details></section>

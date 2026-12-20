@@ -2,11 +2,13 @@
 import { ACTIONS, BOUNDS } from './engine.mjs';
 
 const PALETTES = [
-  { accent:'#71e9ff', light:'#d4faff', glow:'#33cafa', skin:'#c5a794', skinLight:'#ebc6a9', skinDark:'#826a62', jacket:'#b8d7dc', jacketLight:'#f1f5ed', jacketDark:'#45616c', shirt:'#183849', pants:'#202e42', pantsLight:'#43536b', pantsDark:'#121c2c', boot:'#152331', hair:'#e0ebe8', hairDark:'#738b91', trim:'#159eb8' },
-  { accent:'#ffa965', light:'#ffe9bd', glow:'#ff683f', skin:'#d9a786', skinLight:'#f4cba3', skinDark:'#8f5a4b', jacket:'#c54a35', jacketLight:'#f67c4e', jacketDark:'#612930', shirt:'#342d3b', pants:'#332f3e', pantsLight:'#67505a', pantsDark:'#1b1b2b', boot:'#251f30', hair:'#292430', hairDark:'#10131f', trim:'#fda55e' },
+  { accent:'#8bf3ff', light:'#e6fdff', glow:'#33cafa', skin:'#d6b7a0', skinLight:'#ffe0bf', skinDark:'#92796a', jacket:'#c5e1e8', jacketLight:'#f5fcfa', jacketDark:'#4c7a8e', shirt:'#22445a', pants:'#354e6b', pantsLight:'#7798b9', pantsDark:'#1a2e47', boot:'#2a4057', hair:'#eef7f5', hairDark:'#8aa2ac', trim:'#26c0e0' },
+  { accent:'#ffc183', light:'#fff1d2', glow:'#ff783f', skin:'#e5b28e', skinLight:'#ffe0b5', skinDark:'#9f6856', jacket:'#df5c3d', jacketLight:'#ff9b67', jacketDark:'#7d3540', shirt:'#493646', pants:'#584553', pantsLight:'#a7837d', pantsDark:'#302a3c', boot:'#423342', hair:'#3c2c36', hairDark:'#1c1b2b', trim:'#ffac64' },
 ];
 const ATTACKS=new Set(['jab','heavy','kick','sweep','dash','airkick','uppercut','special','throw']);
 const GUARDS=new Set(['guard','crouchGuard']);
+const FIGHTER_NAMES=['A 苍蓝','B 赤焰'];
+const PHASE_LABELS={windup:'起手',active:'出招',recovery:'收招'};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const ease=t=>1-Math.pow(1-clamp(t,0,1),3);
@@ -67,25 +69,25 @@ function fighterPose(f,state){
   if(a==='jab'||a==='dash'){
     const power=a==='dash'?1.06:1;
     if(drive<0)blendPose(p,{head:pt(-7,-194),chest:pt(-19,-147),frontElbow:pt(-3,-135),frontHand:pt(9,-158),backHand:pt(-9,-166),frontAnkle:pt(41,-10)},-drive*2);
-    else blendPose(p,{head:pt(26,-185),chest:pt(8,-143),hip:pt(-2,-95),frontShoulder:pt(25,-150),frontElbow:pt(65*power,-150),frontHand:pt(105*power,-146),backShoulder:pt(-1,-150),backElbow:pt(-20,-127),backHand:pt(22,-168),frontKnee:pt(45,-51),frontAnkle:pt(68,-10),backAnkle:pt(-67,-10),headTilt:.12},drive);
+    else blendPose(p,{head:pt(17,-185),chest:pt(8,-143),hip:pt(-2,-95),frontShoulder:pt(25,-157),frontElbow:pt(67*power,-159),frontHand:pt(112*power,-157),backShoulder:pt(-1,-150),backElbow:pt(-22,-137),backHand:pt(4,-175),frontKnee:pt(45,-51),frontAnkle:pt(68,-10),backAnkle:pt(-67,-10),headTilt:.12},drive);
   }
   if(a==='heavy'){
     // Overhead hammer: the raised rear arm telegraphs the crouch-guard answer.
-    if(drive<0)blendPose(p,{head:pt(-12,-187),chest:pt(-18,-140),hip:pt(-18,-93),backShoulder:pt(-28,-158),backElbow:pt(-39,-205),backHand:pt(-11,-247),frontHand:pt(17,-173),frontKnee:pt(35,-51)},-drive*2.7);
+    if(drive<0)blendPose(p,{head:pt(-17,-187),chest:pt(-22,-140),hip:pt(-21,-93),backShoulder:pt(-28,-158),backElbow:pt(-42,-213),backHand:pt(-10,-263),frontHand:pt(22,-168),frontKnee:pt(35,-51)},-drive*2.85);
     else blendPose(p,{head:pt(22,-167),chest:pt(13,-125),hip:pt(6,-84),backShoulder:pt(13,-143),backElbow:pt(61,-157),backHand:pt(109,-105),frontShoulder:pt(0,-135),frontElbow:pt(7,-110),frontHand:pt(27,-146),backHip:pt(-7,-84),backKnee:pt(-33,-45),backAnkle:pt(-66,-10),frontHip:pt(19,-84),frontKnee:pt(54,-49),frontAnkle:pt(75,-10),headTilt:.22},drive);
   }
   if(a==='kick'||a==='airkick'){
-    if(drive<0)blendPose(p,{frontKnee:pt(37,-109),frontAnkle:pt(25,-73),hip:pt(-17,-104),head:pt(-10,-201),frontHand:pt(20,-182)},-drive*2.7);
-    else blendPose(p,{head:pt(-41,-187),neck:pt(-44,-170),chest:pt(-42,-146),hip:pt(-20,-103),frontHip:pt(-10,-103),frontKnee:pt(66,-120),frontAnkle:pt(139,-122),backHip:pt(-27,-103),backKnee:pt(-53,-53),backAnkle:pt(-67,-9),frontShoulder:pt(-26,-155),frontElbow:pt(0,-158),frontHand:pt(8,-184),backShoulder:pt(-50,-158),backElbow:pt(-76,-129),backHand:pt(-48,-106),headTilt:-.2},drive);
+    if(drive<0)blendPose(p,{frontHip:pt(-4,-105),frontKnee:pt(45,-124),frontAnkle:pt(15,-76),hip:pt(-17,-104),head:pt(-18,-201),frontHand:pt(13,-185),backHand:pt(-16,-152)},-drive*2.85);
+    else blendPose(p,{head:pt(-51,-187),neck:pt(-50,-170),chest:pt(-45,-146),hip:pt(-20,-103),frontHip:pt(-10,-103),frontKnee:pt(64,-119),frontAnkle:pt(139,-122),backHip:pt(-27,-103),backKnee:pt(-54,-52),backAnkle:pt(-67,-9),frontShoulder:pt(-29,-155),frontElbow:pt(-10,-159),frontHand:pt(-1,-187),backShoulder:pt(-53,-156),backElbow:pt(-84,-135),backHand:pt(-64,-112),headTilt:-.2},drive);
   }
   if(a==='sweep'){
     const v=phase==='windup'?ease(prog)*.8:phase==='active'?1:1-ease(prog);
     blendPose(p,{head:pt(-16,-109),neck:pt(-27,-89),chest:pt(-33,-71),hip:pt(-22,-40),frontHip:pt(-17,-39),frontKnee:pt(43,-31),frontAnkle:pt(111,-12),backHip:pt(-32,-40),backKnee:pt(-63,-26),backAnkle:pt(-23,-10),frontShoulder:pt(-13,-80),frontElbow:pt(8,-61),frontHand:pt(18,-86),backShoulder:pt(-43,-79),backElbow:pt(-61,-39),backHand:pt(-69,-9),headTilt:-.12},v);
   }
-  if(a==='guard')blendPose(p,{head:pt(-5,-181),neck:pt(-10,-164),frontShoulder:pt(3,-147),frontElbow:pt(31,-146),frontHand:pt(31,-189),backShoulder:pt(-23,-151),backElbow:pt(-2,-133),backHand:pt(15,-169),chest:pt(-14,-138),hip:pt(-18,-90),frontKnee:pt(33,-50),frontAnkle:pt(50,-10)},defensive);
+  if(a==='guard')blendPose(p,{head:pt(-13,-181),neck:pt(-16,-164),frontShoulder:pt(0,-147),frontElbow:pt(27,-139),frontHand:pt(32,-197),backShoulder:pt(-29,-151),backElbow:pt(-8,-138),backHand:pt(9,-181),chest:pt(-17,-138),hip:pt(-20,-90),frontKnee:pt(33,-50),frontAnkle:pt(50,-10),headTilt:-.08},defensive);
   if(a==='duck')blendPose(p,{head:pt(10,-136),neck:pt(0,-119),chest:pt(-13,-96),hip:pt(-28,-58),frontShoulder:pt(5,-108),frontElbow:pt(32,-104),frontHand:pt(36,-137),backShoulder:pt(-23,-105),backElbow:pt(-29,-77),backHand:pt(10,-109),frontHip:pt(-12,-60),frontKnee:pt(35,-51),frontAnkle:pt(26,-10),backHip:pt(-38,-60),backKnee:pt(-65,-25),backAnkle:pt(-21,-9)},defensive);
-  if(a==='crouchGuard')blendPose(p,{head:pt(-8,-123),neck:pt(-17,-106),chest:pt(-24,-86),hip:pt(-32,-49),frontShoulder:pt(-5,-100),frontElbow:pt(27,-86),frontHand:pt(36,-45),backShoulder:pt(-37,-100),backElbow:pt(-4,-91),backHand:pt(16,-128),frontHip:pt(-16,-49),frontKnee:pt(34,-39),frontAnkle:pt(53,-10),backHip:pt(-42,-49),backKnee:pt(-60,-24),backAnkle:pt(-24,-10),headTilt:-.08},defensive);
-  if(a==='dodge')blendPose(p,{head:pt(-42,-154),neck:pt(-48,-138),chest:pt(-45,-117),hip:pt(-18,-80),frontShoulder:pt(-28,-129),frontElbow:pt(-6,-107),frontHand:pt(5,-139),backShoulder:pt(-57,-130),backElbow:pt(-75,-108),backHand:pt(-40,-101),frontKnee:pt(33,-49),frontAnkle:pt(58,-10),backKnee:pt(-46,-43),backAnkle:pt(-76,-9),headTilt:-.32},phase==='recovery'?1-prog:phase==='windup'?ease(prog):1);
+  if(a==='crouchGuard')blendPose(p,{head:pt(-17,-119),neck:pt(-24,-102),chest:pt(-29,-82),hip:pt(-32,-46),frontShoulder:pt(-8,-96),frontElbow:pt(27,-80),frontHand:pt(38,-40),backShoulder:pt(-42,-96),backElbow:pt(-7,-87),backHand:pt(14,-122),frontHip:pt(-16,-46),frontKnee:pt(35,-35),frontAnkle:pt(57,-10),backHip:pt(-42,-46),backKnee:pt(-63,-24),backAnkle:pt(-27,-10),headTilt:-.11},defensive);
+  if(a==='dodge')blendPose(p,{head:pt(-62,-155),neck:pt(-61,-137),chest:pt(-52,-114),hip:pt(-20,-76),frontShoulder:pt(-36,-128),frontElbow:pt(-13,-108),frontHand:pt(1,-144),backShoulder:pt(-64,-127),backElbow:pt(-88,-104),backHand:pt(-57,-92),frontKnee:pt(34,-46),frontAnkle:pt(65,-10),backKnee:pt(-50,-40),backAnkle:pt(-83,-9),headTilt:-.4},phase==='recovery'?1-prog:phase==='windup'?ease(prog):1);
   if(a==='jump'&&f.z>2)blendPose(p,{head:pt(6,-188),frontKnee:pt(42,-105),frontAnkle:pt(11,-68),backKnee:pt(-46,-75),backAnkle:pt(-68,-55),frontElbow:pt(17,-150),frontHand:pt(21,-191),backElbow:pt(-36,-145),backHand:pt(-20,-175)},1);
   if(a==='airkick'&&f.z>2){p.backKnee.y-=27;p.backAnkle.y-=48;}
   if(a==='uppercut'){
@@ -139,6 +141,55 @@ function fighterPose(f,state){
   return p;
 }
 
+function fighterCaption(f,state){
+  const c=PALETTES[f.id%2];
+  if(f.hp<=0)return{label:'已被击倒',color:'#d6dde7'};
+  const event=recentEvent(state,e=>
+    (e.type==='tech'&&(e.actor===f.id||e.target===f.id))||
+    (e.type==='block'&&e.target===f.id)||
+    (e.type==='avoid'&&e.actor===f.id)||
+    (['hit','break','miss'].includes(e.type)&&e.actor===f.id),.62);
+  if(event){
+    if(event.type==='tech')return{label:'拆投',color:'#f1f3ff',event};
+    if(event.type==='block')return{label:event.defense==='crouchGuard'?'蹲防成功':'站防成功',color:'#b8f4df',event};
+    if(event.type==='avoid')return{label:event.defense==='dodge'?'后闪避开':event.defense==='duck'?'下蹲避开':event.defense==='jump'?'跃过低扫':'避开攻击',color:'#b8f4df',event};
+    if(event.type==='miss')return{label:event.action==='throw'?'投技落空':'挥空',color:'#cfdae8',event};
+    if(event.type==='break')return{label:'击破防守',color:'#ffd391',event};
+    if(event.action==='throw')return{label:'投技命中',color:'#ffe0ac',event};
+    if(event.punish)return{label:'收招惩罚',color:'#ffe0ac',event};
+    if(event.counterHit)return{label:'打断起手',color:'#ffe0ac',event};
+    return{label:`${ACTIONS[event.action]?.label||'攻击'}命中`,color:c.light,event};
+  }
+  if((f.knockdownRemaining||0)>0)return{label:(f.z||0)>12?'被击飞':'倒地',color:'#d6dde7'};
+  if((f.hurtRemaining||0)>0&&!GUARDS.has(f.action))return{label:'受击硬直',color:'#ffd9b5'};
+  const action=ACTIONS[f.action]?.label||'观察';
+  return{label:action+(ATTACKS.has(f.action)?PHASE_LABELS[f.phase]||'':''),color:c.light};
+}
+
+// Badge placement is independent of camera shake and resolves close-range collisions.
+// This also gives replays and lightweight render tests the same layout contract.
+export function layoutFighterBadges(state){
+  const badges=state.fighters.map(f=>{
+    const pose=fighterPose(f,state),caption=fighterCaption(f,state);
+    const top=Math.min(pose.head.y-43,pose.frontHand.y-20,pose.backHand.y-20);
+    const anchorX=projectX(f.x),anchorY=FLOOR-(f.z||0)*.85+top;
+    const width=94+caption.label.length*17;
+    return{...caption,id:f.id,name:FIGHTER_NAMES[f.id%2],width,height:35,anchorX,anchorY,
+      x:clamp(anchorX,width/2+20,980-width/2),y:clamp(anchorY-27,93,363)};
+  });
+  const sorted=[...badges].sort((a,b)=>a.anchorX-b.anchorX||a.id-b.id);
+  if(sorted.length===2){
+    const [left,right]=sorted,gap=14;
+    if(right.x-left.x<(left.width+right.width)/2+gap){
+      const span=left.width+right.width+gap;
+      const center=clamp((left.x+right.x)/2,20+span/2,980-span/2);
+      left.x=center-(right.width+gap)/2;right.x=center+(left.width+gap)/2;
+      left.y=right.y=Math.min(left.y,right.y);
+    }
+  }
+  return badges;
+}
+
 export class ArenaRenderer {
   constructor(canvas){
     this.canvas=canvas;this.ctx=canvas.getContext('2d');this.width=0;this.height=0;this.dpr=1;this.background=null;
@@ -164,20 +215,21 @@ export class ArenaRenderer {
     const zoom=special?1+.045*Math.sin(clamp((t-eventTime(special))/.78,0,1)*Math.PI):impact?.action==='special'?1.025:1;
     ctx.save();ctx.translate(500+Math.sin(t*137)*shake,330+Math.cos(t*173)*shake*.65);ctx.scale(zoom,zoom);ctx.translate(-500,-330);
     this.drawBackground(ctx,state);this.drawFloor(ctx,state);
-    if(special){ctx.fillStyle=`rgba(2,7,17,${.45*(1-clamp((t-eventTime(special))/.78,0,1))+.12})`;ctx.fillRect(0,0,1000,570);}
+    if(special){ctx.fillStyle=`rgba(2,7,17,${.2*(1-clamp((t-eventTime(special))/.78,0,1))+.06})`;ctx.fillRect(0,0,1000,570);}
     this.drawGroundEffects(ctx,state);
     for(const f of state.fighters)this.drawAura(ctx,f,state);
     // The striking fighter is drawn last so close-range contact remains readable.
     const fighters=[...state.fighters].sort((a,b)=>(a.phase==='active'&&ATTACKS.has(a.action)?1:0)-(b.phase==='active'&&ATTACKS.has(b.action)?1:0));
     for(const f of fighters)this.drawFighter(ctx,f,state);
     this.drawAttackFX(ctx,state);this.drawImpactFX(ctx,state);this.drawTacticalFX(ctx,state);ctx.restore();
+    this.drawFighterLabels(ctx,state);
     this.drawOverlay(ctx,state,paused,intro,special,finishElapsed);
   }
   drawBackground(ctx,state){
     const t=now(state);
     if(this.background){
       const img=this.background;const scale=Math.max(1000/img.width,570/img.height);const w=img.width*scale,h=img.height*scale;ctx.drawImage(img,(1000-w)/2,(570-h)/2,w,h);
-      const grad=ctx.createLinearGradient(0,0,0,570);grad.addColorStop(0,'rgba(5,12,25,.15)');grad.addColorStop(.65,'rgba(5,12,25,.08)');grad.addColorStop(1,'rgba(5,12,25,.45)');ctx.fillStyle=grad;ctx.fillRect(0,0,1000,570);
+      const grad=ctx.createLinearGradient(0,0,0,570);grad.addColorStop(0,'rgba(5,12,25,.13)');grad.addColorStop(.55,'rgba(110,157,184,.08)');grad.addColorStop(1,'rgba(5,12,25,.25)');ctx.fillStyle=grad;ctx.fillRect(0,0,1000,570);
       return;
     }
     let gradient=ctx.createLinearGradient(0,0,0,570);gradient.addColorStop(0,'#071021');gradient.addColorStop(.42,'#202a43');gradient.addColorStop(.75,'#344358');gradient.addColorStop(1,'#111a2b');ctx.fillStyle=gradient;ctx.fillRect(0,0,1000,570);
@@ -220,7 +272,7 @@ export class ArenaRenderer {
   }
   drawFloor(ctx,state){
     // Keep an explicit ground plane even when using a generated background.
-    const gradient=ctx.createLinearGradient(0,437,0,570);gradient.addColorStop(0,this.background?'rgba(13,25,40,.28)':'#263648');gradient.addColorStop(1,this.background?'rgba(6,14,24,.82)':'#0d1928');ctx.fillStyle=gradient;ctx.fillRect(0,437,1000,133);
+    const gradient=ctx.createLinearGradient(0,437,0,570);gradient.addColorStop(0,this.background?'rgba(71,104,126,.25)':'#3b5064');gradient.addColorStop(1,this.background?'rgba(12,27,42,.65)':'#192e42');ctx.fillStyle=gradient;ctx.fillRect(0,437,1000,133);
     for(let x=-600;x<1700;x+=165)line(ctx,pt(500+(x-500)*.2,438),pt(x,570),'rgba(144,178,193,.1)',1);
     [448,471,510,559].forEach(y=>line(ctx,pt(0,y),pt(1000,y),'rgba(154,183,195,.1)',1));
     for(const[x,color]of[[160,'rgba(62,185,219,.13)'],[834,'rgba(238,127,82,.12)']]){
@@ -235,6 +287,7 @@ export class ArenaRenderer {
     const t=now(state);
     for(const f of state.fighters){
       const x=projectX(f.x),z=f.z||0;const width=clamp(54-z*.18,24,54);ellipse(ctx,x,FLOOR+4,width,8,'rgba(0,5,12,.46)');ellipse(ctx,x,FLOOR+4,width*.64,4,'rgba(0,5,12,.45)');
+      ctx.save();ctx.globalAlpha=.42;strokeArc(ctx,x,FLOOR+5,width+10,9,0,Math.PI,PALETTES[f.id%2].accent,2);ctx.restore();
       if(f.meter>=100){ctx.save();ctx.globalAlpha=.5+.15*Math.sin(t*8);ellipse(ctx,x,FLOOR+2,65,8,null,PALETTES[f.id].accent,1.5);ctx.restore();}
     }
     for(const e of state.events||[]){
@@ -258,7 +311,7 @@ export class ArenaRenderer {
     const pose=fighterPose(f,state);const t=now(state);
     if((f.action==='dodge'&&f.phase==='active')||(f.action==='dash'&&f.phase!=='recovery')||f.action==='special'){
       const sign=f.action==='dodge'?1:-1;
-      for(let i=3;i>=1;i--){ctx.save();ctx.globalAlpha=(.18-i*.035);ctx.translate(x+sign*dir*i*22,y);ctx.scale(dir,1);this.drawBody(ctx,pose,c,f,t,true,false);ctx.restore();}
+      for(let i=2;i>=1;i--){ctx.save();ctx.globalAlpha=(.18-i*.045);ctx.translate(x+sign*dir*i*25,y);ctx.scale(dir,1);this.drawBody(ctx,pose,c,f,t,true,false);ctx.restore();}
     }
     ctx.save();ctx.translate(x,y);ctx.scale(dir,1);this.drawBody(ctx,pose,c,f,t,false,Boolean(poseEvent(state,e=>e.type==='block'&&e.target===f.id,.24)&&GUARDS.has(f.action)));ctx.restore();
   }
@@ -328,6 +381,7 @@ export class ArenaRenderer {
     polygon(ctx,[pt(-7,-23),pt(5,-23),pt(7,-6),pt(-6,-4)],ghost?c.accent:c.pantsLight);
     line(ctx,pt(-10,6),pt(28,7),ghost?c.accent:'#62717c',3);
     line(ctx,pt(-9,-16),pt(8,-16),trim,3);line(ctx,pt(-8,-9),pt(10,-9),trim,2);
+    line(ctx,pt(14,1),pt(26,5),ghost?c.accent:c.accent,3);
     ctx.restore();
   }
   drawArm(ctx,shoulder,elbow,hand,c,front,ghost,open=false){
@@ -338,6 +392,7 @@ export class ArenaRenderer {
     polygon(ctx,[pt(shoulder.x-12,shoulder.y-8),pt(shoulder.x-1,shoulder.y-13),pt(shoulder.x+10,shoulder.y-9),pt(shoulder.x+8,shoulder.y-4),pt(shoulder.x-9,shoulder.y)],ghost?c.accent:c.jacketLight);
     line(ctx,pt(shoulder.x-9,shoulder.y+4),pt(shoulder.x+6,shoulder.y+7),ghost?c.accent:c.trim,3);
     beam(ctx,elbow,hand,10,12,ghost?c.accent:c.jacketDark,ghost?c.accent:c.pantsDark,ghost?c.accent:c.jacket);
+    if(front&&!ghost)line(ctx,pt(lerp(elbow.x,hand.x,.22),lerp(elbow.y,hand.y,.22)-5),pt(lerp(elbow.x,hand.x,.7),lerp(elbow.y,hand.y,.7)-5),c.accent,2.4);
     const dx=hand.x-elbow.x,dy=hand.y-elbow.y,angle=Math.atan2(dy,dx);
     ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
     polygon(ctx,[pt(-20,-12),pt(-4,-15),pt(13,-12),pt(17,-5),pt(16,9),pt(8,14),pt(-17,11)],ghost?c.accent:c.trim,'#10202d',2);
@@ -376,7 +431,7 @@ export class ArenaRenderer {
   drawAttackFX(ctx,state){
     const t=now(state);
     for(const f of state.fighters){
-      if(!ATTACKS.has(f.action))continue;const c=PALETTES[f.id],dir=Math.cos(f.facing||0)<0?-1:1,x=projectX(f.x),y=FLOOR-(f.z||0)*.85,phase=f.phase;
+      if(!ATTACKS.has(f.action))continue;const c=PALETTES[f.id],dir=Math.cos(f.facing||0)<0?-1:1,x=projectX(f.x),y=FLOOR-(f.z||0)*.85,phase=f.phase,p=fighterPose(f,state);
       ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.globalCompositeOperation='screen';
       if(f.action==='special'&&phase==='windup'){
         const p=clamp(f.phaseProgress??0,0,1);const g=ctx.createRadialGradient(-37,-139,1,-37,-139,25+p*35);g.addColorStop(0,'#fff6d8');g.addColorStop(.25,c.accent);g.addColorStop(1,'rgba(40,150,240,0)');ctx.fillStyle=g;ctx.fillRect(-115,-220,160,160);
@@ -385,15 +440,17 @@ export class ArenaRenderer {
       if(phase==='active'){
         const progress=f.phaseProgress??.5;
         if(['jab','dash'].includes(f.action)){
-          const end=113;
-          polygon(ctx,[pt(10,-164),pt(end+19,-149),pt(31,-132),pt(49,-147)],c.accent);
-          polygon(ctx,[pt(36,-155),pt(end+24,-148),pt(39,-144)],'#f1ffff');
-          for(let i=0;i<3;i++)line(ctx,pt(-25-i*7,-164+i*16),pt(39,-157+i*13),c.accent,1.5);
+          // Narrow trails frame the actual arm instead of painting over the fist.
+          const hand=p.frontHand;
+          ctx.globalAlpha=.88;
+          glowLine(ctx,pt(hand.x-86,hand.y-21),pt(hand.x+12,hand.y-18),c.accent,2.5,6);
+          line(ctx,pt(hand.x-65,hand.y+21),pt(hand.x+6,hand.y+17),c.light,1.8);
+          for(let i=0;i<2;i++)line(ctx,pt(-28-i*11,-170+i*43),pt(14,-168+i*40),c.accent,1.3);
         }
         if(f.action==='heavy'){
-          strokeArc(ctx,2,-151,116,106,-1.7,.45,c.glow,19,.35);
-          strokeArc(ctx,2,-151,116,106,-1.52,.38,c.accent,7,.8);
-          strokeArc(ctx,2,-151,116,106,-1.3,.32,c.light,2.4,.95);
+          strokeArc(ctx,2,-151,116,106,-1.7,.45,c.glow,12,.2);
+          strokeArc(ctx,2,-151,116,106,-1.52,.38,c.accent,4,.72);
+          strokeArc(ctx,2,-151,116,106,-1.3,.32,c.light,1.8,.85);
         }
         if(f.action==='throw'&&!f.hasHit){
           // Reach streaks are not hit sparks; a whiff cannot imply a successful throw.
@@ -402,7 +459,10 @@ export class ArenaRenderer {
           line(ctx,pt(30,-116),pt(78,-128),c.accent,1.5);
         }
         if(['kick','airkick'].includes(f.action)){
-          strokeArc(ctx,29,-91,128,90,-1.8,.22,c.glow,19,.4);strokeArc(ctx,29,-91,128,90,-1.62,.12,c.accent,8,.9);strokeArc(ctx,29,-91,128,90,-1.45,.02,'#ebffff',2.4,.95);
+          const foot=p.frontAnkle;
+          glowLine(ctx,pt(foot.x-90,foot.y-24),pt(foot.x+9,foot.y-24),c.accent,2.6,8);
+          line(ctx,pt(foot.x-59,foot.y+25),pt(foot.x+15,foot.y+17),c.light,1.8);
+          strokeArc(ctx,12,-70,133,81,-1.2,-.18,c.glow,7,.35);
         }
         if(f.action==='sweep'){
           strokeArc(ctx,12,-16,130,38,-1.23,.7,c.glow,16,.4);strokeArc(ctx,12,-16,130,38,-1.1,.6,c.accent,6,.9);strokeArc(ctx,12,-16,130,38,-.9,.5,'#fff1c9',2);
@@ -481,9 +541,6 @@ export class ArenaRenderer {
       if(e.damage>0&&!block){
         ctx.save();ctx.globalAlpha=clamp((.78-age)*2.5,0,1);ctx.translate(x+18,y-38-age*46);ctx.rotate(-.08);ctx.font=`italic 900 ${e.action==='special'?28:22}px Impact,Arial Black,sans-serif`;ctx.textAlign='center';ctx.strokeStyle='#152033';ctx.lineWidth=4;const text=`−${Math.round(e.damage)}`;ctx.strokeText(text,0,0);ctx.fillStyle='#fff5d8';ctx.fillText(text,0,0);ctx.restore();
       }
-      if(e.type==='break'){
-        ctx.save();ctx.globalAlpha=clamp((.78-age)*2,0,1);ctx.font='italic 900 20px Impact,sans-serif';ctx.fillStyle='#ffd494';ctx.textAlign='center';ctx.fillText('GUARD BREAK',x,y-72-age*15);ctx.restore();
-      }
     }
   }
   drawTacticalFX(ctx,state){
@@ -498,29 +555,23 @@ export class ArenaRenderer {
       }
       ctx.restore();
     }
-    for(const f of state.fighters){
-      const event=recentEvent(state,e=>
-        (e.type==='tech'&&(e.actor===f.id||e.target===f.id))||
-        (e.type==='block'&&e.target===f.id)||
-        (e.type==='avoid'&&e.actor===f.id)||
-        (e.type==='hit'&&e.actor===f.id&&(e.counterHit||e.punish||e.action==='throw'))||
-        (e.type==='miss'&&e.actor===f.id),.58);
-      if(!event)continue;
-      const age=t-eventTime(event);let label,color=PALETTES[f.id].light;
-      if(event.type==='tech')label='拆投';
-      else if(event.type==='block'){label=event.defense==='crouchGuard'?'蹲防成功':'站防成功';color=event.defense==='crouchGuard'?'#9aeac7':'#a6d9ff';}
-      else if(event.type==='avoid'){label=event.defense==='dodge'?'后闪避开':event.defense==='duck'?'下蹲避开':event.defense==='jump'?'跃过低扫':'避开攻击';color='#b4efdb';}
-      else if(event.type==='miss'){label=event.action==='throw'?'投技落空':'挥空';color='#a0afc4';}
-      else if(event.action==='throw'){label='投技命中';color='#ffd094';}
-      else if(event.punish){label='收招惩罚';color='#ffe0a2';}
-      else if(event.counterHit){label='打断起手';color='#ffd7a3';}
-      if(!label)continue;
-      const x=clamp(projectX(f.x),100,900),y=Math.max(138,FLOOR-(f.z||0)*.85-251-age*13);
-      ctx.save();ctx.globalAlpha=clamp((.58-age)*5,0,1);ctx.textAlign='center';ctx.font='700 12px system-ui,sans-serif';
-      const width=label.length*13+16;
-      rounded(ctx,x-width/2,y-14,width,23,3);ctx.fillStyle='rgba(8,18,31,.85)';ctx.fill();
-      line(ctx,pt(x-width/2,y+9),pt(x+width/2,y+9),color,1.5);
-      ctx.fillStyle=color;ctx.fillText(label,x,y+2);ctx.restore();
+  }
+  drawFighterLabels(ctx,state){
+    for(const badge of layoutFighterBadges(state)){
+      const {x,y,width,height,anchorX,anchorY,id,label,color,name,event}=badge,c=PALETTES[id%2];
+      ctx.save();
+      if(Math.abs(x-anchorX)>18){
+        ctx.globalAlpha=.6;
+        line(ctx,pt(x,y+height/2+2),pt(anchorX,Math.max(y+height/2+5,anchorY-3)),c.accent,1.3);
+        ellipse(ctx,anchorX,Math.max(y+height/2+5,anchorY-3),2.3,2.3,c.accent);
+        ctx.globalAlpha=1;
+      }
+      rounded(ctx,x-width/2,y-height/2,width,height,8);ctx.fillStyle='rgba(5,15,28,.95)';ctx.fill();
+      ctx.strokeStyle=event?color:c.accent;ctx.lineWidth=event?1.8:1.2;ctx.stroke();
+      ctx.save();rounded(ctx,x-width/2,y-height/2,width,height,8);ctx.clip();ctx.fillStyle=id%2?'rgba(246,131,75,.18)':'rgba(72,194,228,.18)';ctx.fillRect(x-width/2,y-height/2,72,height);ctx.restore();
+      ctx.textBaseline='middle';ctx.textAlign='left';ctx.font='800 15px system-ui,sans-serif';ctx.fillStyle=c.accent;ctx.fillText(name,x-width/2+10,y+.5);
+      ctx.font='850 17px system-ui,sans-serif';ctx.fillStyle=color;ctx.fillText(label,x-width/2+80,y+.5);
+      ctx.restore();
     }
   }
   drawOverlay(ctx,state,paused,intro,special,finishElapsed=0){
@@ -528,27 +579,21 @@ export class ArenaRenderer {
     // Screen-level feedback lasts through physics hitstop, using visualTime.
     const impact=[...(state.events||[])].reverse().find(e=>['hit','break'].includes(e.type)&&t-eventTime(e)<.065);
     if(impact?.action==='special'){ctx.fillStyle=`rgba(216,244,255,${.13*(1-(t-eventTime(impact))/.065)})`;ctx.fillRect(0,0,1000,570);}
+    // Keep the fight visible during a special; its name lives in the same one-line badge.
     if(special){
-      const age=t-eventTime(special),life=clamp(age/.78,0,1),actor=state.fighters[special.actor??0],c=PALETTES[actor.id];
-      if(age<.55){
-        const alpha=clamp((.55-age)*5,0,1);ctx.save();ctx.globalAlpha=alpha;
-        polygon(ctx,[pt(0,85),pt(1000,55),pt(1000,154),pt(0,185)],'rgba(2,11,23,.83)');
-        glowLine(ctx,pt(0,85),pt(1000,55),c.accent,2,9);glowLine(ctx,pt(0,185),pt(1000,154),c.accent,2,9);
-        ctx.save();ctx.translate(500+(1-ease(clamp(age/.14,0,1)))*150,127);ctx.transform(1,0,-.17,1,0,0);ctx.textAlign='center';ctx.font='italic 900 58px Impact,Arial Black,sans-serif';ctx.strokeStyle=c.glow;ctx.lineWidth=2;ctx.strokeText('OVERDRIVE',0,0);ctx.fillStyle='#f0f8e6';ctx.fillText('OVERDRIVE',0,0);ctx.font='800 11px sans-serif';ctx.fillStyle=c.accent;ctx.fillText(`${actor.id===0?'A / BLUE':'B / ORANGE'}   ·   超  限  爆  发`,0,25);ctx.restore();ctx.restore();
-      }
+      const age=t-eventTime(special),actor=state.fighters[special.actor??0],c=PALETTES[actor.id];
+      ctx.save();ctx.globalAlpha=clamp((.55-age)*2,0,.7);glowLine(ctx,pt(0,9),pt(1000,9),c.accent,3,14);ctx.restore();
     }
-    // The combo is a genuine engine count, not decorative telemetry.
+    // Side gutters below the health HUD stay clear of the bottom energy bars.
     for(const f of state.fighters){
-      const recent=[...(state.events||[])].reverse().find(e=>e.actor===f.id&&e.combo>=2&&['hit','break'].includes(e.type)&&t-eventTime(e)<1.15);
-      if(!recent)continue;const age=t-eventTime(recent);const alpha=clamp((1.15-age)*3,0,1);const scale=1+Math.max(0,.15-age)*1.2;
-      ctx.save();ctx.globalAlpha=alpha;ctx.translate(f.id?838:162,230);ctx.scale(scale,scale);ctx.transform(1,0,-.1,1,0,0);ctx.textAlign='center';ctx.font='italic 900 55px Impact,Arial Black,sans-serif';ctx.strokeStyle='#121c2c';ctx.lineWidth=5;ctx.strokeText(String(recent.combo),0,0);ctx.fillStyle=PALETTES[f.id].light;ctx.fillText(String(recent.combo),0,0);ctx.font='italic 800 17px Impact,sans-serif';ctx.fillStyle=PALETTES[f.id].accent;ctx.fillText('HIT COMBO',0,25);ctx.restore();
+      const recent=[...(state.events||[])].reverse().find(e=>e.actor===f.id&&e.combo>=2&&['hit','break'].includes(e.type)&&t-eventTime(e)<.9);
+      if(!recent)continue;const age=t-eventTime(recent),alpha=clamp((.9-age)*3,0,1);
+      ctx.save();ctx.globalAlpha=alpha;ctx.textAlign=f.id?'right':'left';ctx.textBaseline='middle';ctx.font='800 21px system-ui,sans-serif';ctx.strokeStyle='#121c2c';ctx.lineWidth=5;const text=`${recent.combo} 连击`;ctx.strokeText(text,f.id?964:36,160);ctx.fillStyle=PALETTES[f.id].light;ctx.fillText(text,f.id?964:36,160);ctx.restore();
     }
     if(state.status==='finished'&&finishElapsed<1.4){
-      const knockedOut=state.fighters.some(f=>f.hp<=0);const label=knockedOut?'K.O.':state.winner==='draw'?'DRAW':'TIME UP';const entrance=ease(clamp(finishElapsed/.18,0,1));
+      const knockedOut=state.fighters.some(f=>f.hp<=0);const label=knockedOut?'击倒':state.winner==='draw'?'平局':'时间到';const entrance=ease(clamp(finishElapsed/.18,0,1));
       ctx.save();ctx.translate(500,282);ctx.scale(1.3-.3*entrance,1.3-.3*entrance);ctx.transform(1,0,-.12,1,0,0);ctx.globalAlpha=clamp(finishElapsed*12,0,1);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`italic 900 ${knockedOut?104:74}px Impact,Arial Black,sans-serif`;ctx.strokeStyle='#321e28';ctx.lineWidth=12;ctx.strokeText(label,5,7);ctx.strokeStyle='#e47943';ctx.lineWidth=6;ctx.strokeText(label,0,0);ctx.fillStyle='#fff0c1';ctx.fillText(label,0,0);ctx.restore();
     }
-    // Subtle scanline finish gives the original artwork an arcade character.
-    ctx.save();ctx.globalAlpha=.035;ctx.fillStyle='#000';for(let y=0;y<570;y+=4)ctx.fillRect(0,y,1000,1);ctx.restore();
   }
   destroy(){this.background=null;}
 }
