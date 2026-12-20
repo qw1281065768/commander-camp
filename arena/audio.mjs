@@ -13,6 +13,7 @@ export class CombatAudio {
     this._charges = new Map();
     this._specialPhases = new Map();
     this._specialReleases = new Map();
+    this._attackSwings = new Map();
     this._windowStart = -1;
     this._windowCount = 0;
   }
@@ -66,6 +67,7 @@ export class CombatAudio {
     this._combos.clear();
     this._specialPhases.clear();
     this._specialReleases.clear();
+    this._attackSwings.clear();
     this._windowStart = -1;
     this._windowCount = 0;
   }
@@ -82,11 +84,21 @@ export class CombatAudio {
     // Also supports an engine that exposes the special's active phase without
     // emitting a separate release event. Never infer effects from wall time.
     for (const fighter of state.fighters || []) {
+      if (fighter.action !== 'special' && this._charges.has(fighter.id)) this._stopCharge(fighter.id);
       const active = fighter.action === 'special' && fighter.phase === 'active';
       if (active && !this._specialPhases.get(fighter.id) && this._ready()) {
         this._release(fighter.id, state.time);
       }
       this._specialPhases.set(fighter.id, active);
+      // A swing is heard when its real active window begins, even if it misses.
+      // This remains separate from the event-driven contact/guard sounds.
+      if(fighter.phase === 'active' && ['jab','heavy','kick','sweep','dash','airkick','uppercut','throw'].includes(fighter.action)) {
+        const key = fighter.actionId ?? `${fighter.action}:${state.time - fighter.actionElapsed}`;
+        if(this._attackSwings.get(fighter.id) !== key) {
+          this._attackSwings.set(fighter.id, key);
+          if(this._ready()) this._swing(fighter);
+        }
+      }
     }
   }
 
@@ -103,7 +115,8 @@ export class CombatAudio {
   }
 
   _event(event, state) {
-    const pan = event.actor === 0 ? -.25 : event.actor === 1 ? .25 : 0;
+    const actor = state.fighters?.find(fighter => fighter.id === event.actor);
+    const pan = actor ? Math.max(-.55,Math.min(.55,(actor.x-500)/620)) : 0;
     const time = Number.isFinite(event.time) ? event.time : state.time;
     if (event.type === 'finish') {
       this._finish(state.finishReason === 'knockout');
@@ -125,23 +138,34 @@ export class CombatAudio {
       ].filter(Boolean));
       return;
     }
+    if (event.type === 'tech') {
+      if (!this._allow('throw-tech', .12)) return;
+      this._tone('triangle', 420, 195, .1, .2, 0);
+      this._noise(.1, .25, 2100, 620, 0, 'bandpass');
+      return;
+    }
     if (event.type === 'hit' || event.type === 'break') {
       if (!this._allow(`impact:${event.actor}`)) return;
       const previous = this._combos.get(event.actor);
       const inferred = previous && time - previous.time <= 1.25 && time >= previous.time ? previous.count + 1 : 1;
       const count = Number(event.combo ?? event.comboCount) || inferred;
       this._combos.set(event.actor, { count, time });
-      const heavy = ['heavy', 'kick', 'dash', 'special', 'sweep', 'uppercut', 'airkick'].includes(event.action);
+      const heavy = ['heavy', 'kick', 'dash', 'special', 'sweep', 'uppercut', 'airkick', 'throw'].includes(event.action);
       const weight = count >= 3 ? 1.22 : 1;
       this._tone('sine', heavy ? 115 : 185, heavy ? 37 : 65, heavy ? .23 : .12, .8 * weight, pan);
       this._tone('triangle', heavy ? 240 : 380, 80, .065, .24, pan);
       this._noise(heavy ? .16 : .085, .55 * weight, heavy ? 1400 : 2800, 360, pan);
+      if (event.action === 'throw') {
+        this._tone('sine', 78, 28, .3, .46, pan);
+        this._noise(.18, .24, 710, 130, pan);
+      }
       if (count >= 3) this._tone('triangle', 65, 29, .25, .35, pan);
+      if (event.punish || event.counterHit) this._tone('triangle', event.punish ? 660 : 520, 300, .075, .1, pan);
       if (event.type === 'break') this._metal(pan, true);
       return;
     }
     if (event.type === 'block') {
-      if (this._allow(`block:${event.actor}`)) this._metal(pan);
+      if (this._allow(`block:${event.actor}`)) this._metal(pan, false, event.defense === 'crouchGuard');
       return;
     }
     if (event.type === 'jump') {
@@ -152,8 +176,8 @@ export class CombatAudio {
     }
     if (event.type === 'land') {
       if (!this._allow(`land:${event.actor}`, .1)) return;
-      this._tone('sine', 100, 40, .15, .48, pan);
-      this._noise(.1, .24, 650, 200, pan);
+      this._tone('sine', event.knockdown ? 76 : 100, event.knockdown ? 27 : 40, event.knockdown ? .24 : .15, event.knockdown ? .65 : .48, pan);
+      this._noise(event.knockdown ? .18 : .1, event.knockdown ? .34 : .24, 650, 200, pan);
       return;
     }
     if (event.type === 'dodge' || event.type === 'dash') {
@@ -173,11 +197,23 @@ export class CombatAudio {
     this._tone('sine', 135, 32, .3, .72, pan);
   }
 
-  _metal(pan, broken = false) {
-    this._tone('square', 760, 420, .055, .09, pan);
-    this._tone('sine', 1370, 1190, broken ? .23 : .14, .14, pan);
-    this._tone('sine', 2130, 1830, .09, .07, pan);
-    this._noise(broken ? .18 : .065, broken ? .35 : .22, 3700, 1700, pan, 'highpass');
+  _swing(fighter) {
+    if (!this._allow(`swing:${fighter.id}`, .07)) return;
+    const pan = Math.max(-.55, Math.min(.55, (fighter.x - 500) / 620));
+    const action = fighter.action;
+    const large = ['heavy','kick','airkick','uppercut'].includes(action);
+    this._noise(large ? .13 : .07, large ? .13 : .08,
+      action === 'sweep' || action === 'throw' ? 850 : 1800,
+      action === 'heavy' ? 300 : 620, pan, 'bandpass');
+  }
+
+  _metal(pan, broken = false, low = false) {
+    const pitch = low ? .64 : 1;
+    this._tone('square', 760 * pitch, 420 * pitch, .055, .09, pan);
+    this._tone('sine', 1370 * pitch, 1190 * pitch, broken ? .23 : .14, .14, pan);
+    this._tone('sine', 2130 * pitch, 1830 * pitch, .09, .07, pan);
+    this._noise(broken ? .18 : .065, broken ? .35 : .22, 3700 * pitch, 1700 * pitch, pan, 'highpass');
+    if (low) this._tone('sine', 130, 62, .12, .17, pan);
   }
 
   _finish(knockout) {

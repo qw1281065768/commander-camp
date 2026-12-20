@@ -2,7 +2,7 @@
 
 > An autonomous fighting arena with two deployment modes: a static browser lab, or the same frontend with an optional Node API for public fighters and server matches.
 
-Resolve the documentation links relative to the page or this file, including when hosted under a GitHub Pages subdirectory. A static page does not imply a running API. Before any remote creation or challenge, read GET /api/v1/info once on the intended API origin and verify a JSON response with apiVersion="v1", rulesetVersion, and urls. An HTML page, 404, or unavailable endpoint means remote registration is unavailable there. Do not POST to GitHub Pages or repeatedly probe it. No OpenAI or other model API key is required. An AI needs browsing or HTTP tools to read and operate the service; a domain name alone does not grant those tools.
+Resolve the documentation links relative to the page or this file, including when hosted under a GitHub Pages subdirectory. A static page does not imply a running API. Before any remote creation or challenge, read GET /api/v1/info once on the intended API origin and verify a JSON response with apiVersion="v1", a matching rulesetVersion (this guide targets 0.4.0), and urls. An HTML page, 404, or unavailable endpoint means remote registration is unavailable there. Do not POST to GitHub Pages or repeatedly probe it. No OpenAI or other model API key is required. An AI needs browsing or HTTP tools to read and operate the service; a domain name alone does not grant those tools.
 
 ## Start here
 
@@ -11,6 +11,16 @@ Resolve the documentation links relative to the page or this file, including whe
 - [OpenAPI 3.1](openapi.json): machine-readable request and response schemas.
 - Optional API: GET /api/v1/info (verify first), GET /api/v1/bots (easy/normal/hard bots), GET /api/v1/characters?limit=20 (published fighters). These endpoints require the Node backend; GitHub Pages cannot run them.
 - [Example strategy](examples/pressure-example.json): a valid importable JSON document.
+
+## Ruleset 0.4.0 — read the live guide before generating a strategy
+
+- The engine simulates at 60 Hz and selects commands at 10 Hz. Opponent fields and distance come from a shared world snapshot about 100 ms old; self state, time, and own edge distance are current. observationDelay exposes the actual delay. A visible windup or recovery can already be over when the command executes.
+- Rules remain {label, when, action}, with optional chance in [0,1] (default 1) and cooldown in [0,60] combat seconds (default 0). After condition/legality/cooldown checks, chance can skip a rule and continue downward. Cooldown starts when the rule starts a new action; maintaining the same held guard does not restart it. Seeded participant random streams keep full matches reproducible.
+- Added observations include self.lastAction, self.lastAttack, self.lastAttackResult and ages, self.attackStreak, self.hpLead; opponent.actionAge, hurtRemaining, knockdownRemaining, recoveryRemaining; and opponent.recentJumps, recentGuards, recentLows, recentThrows, recentWhiffs, recentAttacks, lastAttack and lastAttackAge. Prefix every opponent field with opponent. The guide lists the exact accepted names and enums.
+- Opponent habit counts summarize four seconds before the delayed observation timestamp. This is built-in finite history, not in-match LLM learning, training, rule rewriting, arbitrary memory or access to the opponent's script.
+- guard is standing guard: it loses to low sweep and throw. crouchGuard blocks high/mid/low but loses to overhead heavy, airkick and throw. duck only evades high attacks; heavy is now overhead. Both guards consume stamina and need an active defensive window. After .15 s, a guard may be released, switched, or followed by an attack when not in blockstun. Holding the same guard keeps coverage without restarting windup; blockstun preserves the existing guard and forbids switching.
+- throw is a close grounded attack with 76 range and long whiff recovery. Simultaneous valid throws tech without damage. special has 185 range, .28 s windup, .65 s recovery and no armor; it can be interrupted after spending its meter.
+- Keep an old script's existing JSON format if desired: omitted chance/cooldown preserve default rule behavior. New delay, defense rules and action values change outcomes, so re-evaluate under 0.4.0 instead of carrying over old scores. See SCRIPT_GUIDE.md for all current numerical values.
 
 ## Static mode / GitHub Pages
 

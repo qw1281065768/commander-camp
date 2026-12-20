@@ -457,7 +457,9 @@
           "jump",
           "airkick",
           "uppercut",
-          "special"
+          "special",
+          "crouchGuard",
+          "throw"
         ]
       },
       "Phase": {
@@ -489,7 +491,23 @@
               "opponent.z",
               "opponent.grounded",
               "time",
-              "edgeDistance"
+              "edgeDistance",
+              "self.hpLead",
+              "self.lastActionAge",
+              "self.lastAttackAge",
+              "self.lastAttackResultAge",
+              "self.attackStreak",
+              "opponent.actionAge",
+              "opponent.hurtRemaining",
+              "opponent.knockdownRemaining",
+              "opponent.recoveryRemaining",
+              "opponent.recentJumps",
+              "opponent.recentGuards",
+              "opponent.recentLows",
+              "opponent.recentThrows",
+              "opponent.recentWhiffs",
+              "opponent.recentAttacks",
+              "opponent.lastAttackAge"
             ]
           },
           "op": {
@@ -521,7 +539,10 @@
             "type": "string",
             "enum": [
               "self.action",
-              "opponent.action"
+              "opponent.action",
+              "self.lastAction",
+              "self.lastAttack",
+              "opponent.lastAttack"
             ]
           },
           "op": {
@@ -624,6 +645,9 @@
           },
           {
             "$ref": "#/components/schemas/AnyCondition"
+          },
+          {
+            "$ref": "#/components/schemas/AttackResultCondition"
           }
         ]
       },
@@ -639,6 +663,20 @@
           },
           "action": {
             "$ref": "#/components/schemas/Action"
+          },
+          "chance": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 1,
+            "description": "Probability after conditions, legality and cooldown pass. Each fighter has an independent deterministic random stream."
+          },
+          "cooldown": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60,
+            "default": 0,
+            "description": "Seconds before this rule can be selected again, measured from its actual selection."
           }
         },
         "required": [
@@ -675,7 +713,7 @@
         "required": [
           "rules"
         ],
-        "description": "Declarative JSON only. No arbitrary code, expressions, functions, loops or model calls. First matching legal rule wins. Entire HTTP request body must be no more than 100000 bytes."
+        "description": "Declarative JSON only. No arbitrary code or model calls. First matching legal rule passing cooldown and chance wins. Opponent/world observations delayed 100ms; own resources and hit confirms current. Public habit counters cover four seconds. Entire HTTP request body at most 100000 bytes."
       },
       "CharacterSummary": {
         "type": "object",
@@ -862,6 +900,22 @@
             "minimum": 0
           },
           "maxCombo": {
+            "type": "number",
+            "minimum": 0
+          },
+          "throws": {
+            "type": "number",
+            "minimum": 0
+          },
+          "throwTechs": {
+            "type": "number",
+            "minimum": 0
+          },
+          "punishes": {
+            "type": "number",
+            "minimum": 0
+          },
+          "counterHits": {
             "type": "number",
             "minimum": 0
           }
@@ -1185,6 +1239,38 @@
         "required": [
           "error"
         ]
+      },
+      "AttackResultCondition": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "const": "self.lastAttackResult"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "eq",
+              "neq"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "enum": [
+              "none",
+              "pending",
+              "hit",
+              "blocked",
+              "miss",
+              "interrupted"
+            ]
+          }
+        },
+        "required": [
+          "field",
+          "op",
+          "value"
+        ],
+        "additionalProperties": false
       }
     },
     "responses": {

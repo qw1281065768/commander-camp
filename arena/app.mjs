@@ -6,14 +6,17 @@ import { MAX_SCRIPT_BYTES, parseStrategyText } from './script-io.mjs';
 import { BOTS } from './bots.mjs';
 import { initOnlineArena } from './online.mjs';
 import { replayAgrees } from './api-client.mjs';
+import { evaluateDuel } from './duel.mjs';
 
 const $ = id => document.getElementById(id);
 const clone = value => JSON.parse(JSON.stringify(value));
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 const storageKey = 'circuit-arena-history-v2';
 const phaseNames = { idle:'观察', windup:'前摇', active:'生效', recovery:'恢复' };
-let strategies = [clone(PRESETS[0]), clone(BOTS[0].strategy)];
-const sources = ['内置预设', '初阶守擂人'];
+let strategies = [clone(BOTS[2].strategy), clone(BOTS[2].strategy)];
+const sources = ['巅峰人机 · 公开脚本', '巅峰人机 · 公开脚本'];
+let matchSeed = 42;
+let duelAssessment = null;
 let online = null;
 let replayContext = null;
 const assessments = [null, null];
@@ -22,10 +25,10 @@ let importPending = false;
 let editorImportSequence = 0;
 let editorTeam = 0;
 let decisionRenderKey = '';
-const sameRules = () => JSON.stringify(strategies[0].rules.map(({ when, action }) => ({ when, action }))) === JSON.stringify(strategies[1].rules.map(({ when, action }) => ({ when, action })));
+const sameRules = () => JSON.stringify(strategies[0].rules.map(({ when, action, chance, cooldown }) => ({ when, action, chance, cooldown }))) === JSON.stringify(strategies[1].rules.map(({ when, action, chance, cooldown }) => ({ when, action, chance, cooldown })));
 let mirrorMatch = sameRules();
 let selectedTeam = 0;
-let match = createMatch({ strategies });
+let match = createMatch({ strategies, seed: matchSeed });
 let playback = 'ready';
 let speed = 1;
 let accumulator = 0;
@@ -51,16 +54,21 @@ function toast(message) {
 function resetMatch() {
   audio.reset();
   mirrorMatch = sameRules();
-  match = createMatch({ strategies, ...(replayContext ? {seed:replayContext.seed,duration:replayContext.duration} : {}) });
+  match = createMatch({ strategies, seed: matchSeed, ...(replayContext ? {seed:replayContext.seed,duration:replayContext.duration} : {}) });
   playback = 'ready'; accumulator = 0; lastEventId = -1; recorded = false;
   countdown = 0; finishElapsed = 0; presentationTime = 0;
   decisionRenderKey = '';
   $('result-overlay').hidden = true;
+  $('seed-input').value = String(match.seed);
+  $('seed-input').disabled = Boolean(replayContext);
   renderStrategy(); updateUI();
 }
 function togglePlay() {
   audio.unlock();
-  if (match.status === 'finished') resetMatch();
+  if (match.status === 'finished') {
+    if (!replayContext) { nextMatch(); return; }
+    resetMatch();
+  }
   if (playback === 'ready') countdown = 1.5;
   playback = playback === 'playing' ? 'paused' : 'playing';
   accumulator = 0;
@@ -96,7 +104,7 @@ function renderStrategy() {
   $('upload-target').value = String(selectedTeam);
   $('upload-opponent').textContent = `对手 ${selectedTeam === 0 ? 'B' : 'A'}：${strategies[1 - selectedTeam].name}`;
   $('rule-count').textContent = String(strategy.rules.length).padStart(2, '0');
-  $('rules-list').innerHTML = strategy.rules.map((rule, index) => `<li data-rule="${index}"><span class="rule-index">${String(index + 1).padStart(2,'0')}</span><div><span class="rule-label">${escape(rule.label)}</span><span class="rule-action">↳ ${escape(ACTIONS[rule.action].label)}</span></div></li>`).join('');
+  $('rules-list').innerHTML = strategy.rules.map((rule, index) => `<li data-rule="${index}"><span class="rule-index">${String(index + 1).padStart(2,'0')}</span><div><span class="rule-label">${escape(rule.label)}</span><span class="rule-action">↳ ${escape(ACTIONS[rule.action].label)}${rule.chance != null && rule.chance < 1 ? ` · ${Math.round(rule.chance * 100)}% 选择` : ''}${rule.cooldown ? ` · 间隔 ${rule.cooldown}s` : ''}</span></div></li>`).join('');
   decisionRenderKey = '';
   updateRules(); renderAssessment(); renderDecision();
 }
@@ -108,6 +116,14 @@ function updateRules() {
 
 const fieldNames = { distance:'距离', 'self.hp':'自身血量', 'self.stamina':'自身体力', 'self.meter':'自身能量', 'self.z':'自身高度', 'self.combo':'连击数', 'self.canCancel':'可取消接招', 'self.grounded':'自身在地面', 'self.action':'自身动作', 'self.phase':'自身阶段', 'opponent.hp':'对手血量', 'opponent.stamina':'对手体力', 'opponent.meter':'对手能量', 'opponent.z':'对手高度', 'opponent.grounded':'对手在地面', 'opponent.action':'对手动作', 'opponent.phase':'对手阶段', time:'战斗时间', edgeDistance:'离场边距离' };
 const operators = { lt:'<', lte:'≤', gt:'>', gte:'≥', eq:'=', neq:'≠' };
+Object.assign(fieldNames, {
+  'self.hpLead':'血量领先', 'self.lastAction':'上次动作', 'self.lastActionAge':'距上次动作',
+  'self.lastAttack':'上次攻击', 'self.lastAttackResult':'上次攻击结果', 'self.lastAttackResultAge':'距攻击结果', 'self.attackStreak':'连续同招次数',
+  'opponent.actionAge':'对手动作时长', 'opponent.lastAttack':'对手上次攻击', 'opponent.lastAttackAge':'距对手攻击',
+  'opponent.recentJumps':'近四秒跳跃', 'opponent.recentGuards':'近四秒防守', 'opponent.recentLows':'近四秒低扫',
+  'opponent.recentThrows':'近四秒投技', 'opponent.recentWhiffs':'近四秒空挥', 'opponent.recentAttacks':'近四秒攻击',
+  'opponent.hurtRemaining':'对手剩余硬直', 'opponent.knockdownRemaining':'对手剩余倒地', 'opponent.recoveryRemaining':'对手剩余收招',
+});
 const formatValue = (field, value) => typeof value === 'number' ? Number(value.toFixed(1)) : field.endsWith('.action') ? ACTIONS[value]?.label || value : field.endsWith('.phase') ? phaseNames[value] || value : value;
 function conditionText(condition, observation) {
   if (!condition) return '无条件';
@@ -134,7 +150,7 @@ function renderDecision() {
     return;
   }
   const observation = decision.observation;
-  $('decision-observation').innerHTML = `<strong>${decision.time.toFixed(2)}s · 指令前快照</strong><dl><div><dt>距离</dt><dd>${Number(observation.distance.toFixed(1))}</dd></div><div><dt>体力 / 能量</dt><dd>${Math.floor(observation['self.stamina'])} / ${Math.floor(observation['self.meter'])}</dd></div><div><dt>对手</dt><dd>${escape(ACTIONS[observation['opponent.action']]?.label)} · ${escape(phaseNames[observation['opponent.phase']])}</dd></div><div><dt>位置</dt><dd>自己${observation['self.grounded'] ? '在地面' : '在空中'} / 对手${observation['opponent.grounded'] ? '在地面' : '在空中'}</dd></div></dl>`;
+  $('decision-observation').innerHTML = `<strong>${decision.time.toFixed(2)}s · 实际决策快照</strong><dl><div><dt>距离</dt><dd>${Number(observation.distance.toFixed(1))}</dd></div><div><dt>体力 / 能量</dt><dd>${Math.floor(observation['self.stamina'])} / ${Math.floor(observation['self.meter'])}</dd></div><div><dt>对手</dt><dd>${escape(ACTIONS[observation['opponent.action']]?.label)} · ${escape(phaseNames[observation['opponent.phase']])}</dd></div><div><dt>近四秒习惯</dt><dd>跳 ${observation['opponent.recentJumps'] ?? 0} / 防 ${observation['opponent.recentGuards'] ?? 0} / 空挥 ${observation['opponent.recentWhiffs'] ?? 0}</dd></div></dl>`;
   const chosen = decision.checks.find(check => check.status === 'selected');
   const rule = strategies[selectedTeam].rules[decision.selectedRuleIndex];
   $('decision-choice').innerHTML = `<strong>${decision.fallback ? '默认观察' : `规则 ${String(decision.selectedRuleIndex + 1).padStart(2, '0')}`} → ${escape(ACTIONS[decision.action].label)}</strong><p>${escape(decision.label)}</p><p class="condition-line">${escape(rule ? conditionText(rule.when) : '没有匹配到可执行规则，等待并恢复体力。')}</p><span class="choice-reason">${escape(chosen?.reason || '默认等待')}</span>`;
@@ -145,11 +161,11 @@ function renderDecision() {
   if (contacts.length) {
     const kinds = [...new Set(contacts.map(event => ({hit:'命中', block:'被格挡', break:'破防'})[event.type]))].join(' / ');
     outcomeTitle = `${kinds} · ${Number(contacts.reduce((sum, event) => sum + event.damage, 0).toFixed(1))} 伤害`;
-    outcomeCopy = `本次出招已触达 ${contacts.length} 段。${contacts.some(event => event.knockdown) ? '造成击倒。' : ''}`;
+    outcomeCopy = `本次出招已触达 ${contacts.length} 段。${contacts.some(event => event.punish) ? '抓住对手收招破绽。' : contacts.some(event => event.counterHit) ? '截断对手起手。' : ''}${contacts.some(event => event.knockdown) ? '造成击倒。' : ''}`;
   } else if (impacts.some(event => event.type === 'miss')) {
     outcomeTitle = '本次攻击落空'; outcomeCopy = '没有产生命中或格挡，仍需完成收招。';
   } else if (ACTIONS[decision.action].damage && (fighter.hurtRemaining > 0 || fighter.knockdownRemaining > 0)) {
-    outcomeTitle = '尚未触达 · 当前受击'; outcomeCopy = '当前状态见下方；受击可能中断招式，必杀霸体期间仍可执行。';
+    outcomeTitle = '尚未触达 · 当前受击'; outcomeCopy = '受击可能中断招式；未确认命中就释放必杀，也会承担被打断的风险。';
   } else if (ACTIONS[decision.action].damage && (fighter.action !== decision.action || fighter.actionId !== decision.actionId || fighter.actionDuration <= 0)) {
     outcomeTitle = '本次出招已结束 · 未触达'; outcomeCopy = '招式已中断或结束，没有记录到命中、格挡或破防。';
   }
@@ -204,7 +220,63 @@ async function runAssessment(team = selectedTeam) {
   }
   if (team === selectedTeam) renderAssessment();
 }
+function cancelDuelAssessment() {
+  if (!duelAssessment) return;
+  duelAssessment.controller?.abort();
+  duelAssessment = null;
+  $('duel-test-button').textContent = '实测当前双方 100 局';
+  $('duel-test-result').textContent = '脚本已变更，可重新实测。胜负由逐局模拟产生。';
+}
+function renderDuelAssessment() {
+  if (!duelAssessment) return;
+  const { status, report, error } = duelAssessment;
+  $('duel-test-button').textContent = status === 'running' ? '停止测评' : '重新实测 100 局';
+  if (status === 'running') {
+    $('duel-test-result').innerHTML = `<p>正在运行 ${report?.completed || 0} / 100 局 · 可继续观战</p><progress value="${report?.completed || 0}" max="100" aria-label="百局对战进度"></progress>`;
+  } else if (status === 'error') {
+    $('duel-test-result').textContent = `未生成完整结果：${error}`;
+  } else {
+    const decisive = report.wins[0] + report.wins[1];
+    const share = decisive ? `${(report.wins[0] / decisive * 100).toFixed(1)}% / ${(report.wins[1] / decisive * 100).toFixed(1)}%` : '没有分出胜负的对局';
+    $('duel-test-result').innerHTML = `<div class="duel-score"><b>A ${report.wins[0]} 胜</b><span>${report.draws} 平</span><b>B ${report.wins[1]} 胜</b></div><p>决胜局胜率 A / B：${share} · ${report.knockouts} 场击倒</p><p>有效格挡 ${report.blocks[0]} / ${report.blocks[1]} · 收招惩罚 ${report.punishes[0]} / ${report.punishes[1]} · 投技命中 ${report.throws[0]} / ${report.throws[1]}</p><small>${escape(report.names.join(' vs '))} · 编号 ${report.firstSeed}–${(report.firstSeed + report.total - 1) >>> 0}。独立模拟，未复制换边结果；有限样本不保证恰好各半。</small>`;
+  }
+}
+async function runDuelAssessment() {
+  if (duelAssessment?.status === 'running') { cancelDuelAssessment(); $('duel-test-result').textContent = '已停止，本次没有生成完整报告。'; return; }
+  const assessment = { controller: new AbortController(), status: 'running', report: null };
+  duelAssessment = assessment;
+  renderDuelAssessment();
+  try {
+    assessment.report = await evaluateDuel(clone(strategies), { count:100, firstSeed:1, signal:assessment.controller.signal, onProgress:report => {
+      if (duelAssessment !== assessment) return;
+      assessment.report = report; renderDuelAssessment();
+    } });
+    if (duelAssessment !== assessment) return;
+    assessment.status = 'complete';
+  } catch (error) {
+    if (duelAssessment !== assessment || error.name === 'AbortError') return;
+    assessment.status = 'error'; assessment.error = error.message;
+  }
+  renderDuelAssessment();
+}
+function startChampionDuel() {
+  leaveReplay(false); online?.cancelWatch(); cancelDuelAssessment();
+  importSequence++; importPending = false; editorImportSequence++;
+  assessments.forEach(assessment => assessment?.controller?.abort()); assessments.fill(null);
+  strategies = [clone(BOTS[2].strategy), clone(BOTS[2].strategy)];
+  sources[0] = sources[1] = '巅峰人机 · 公开脚本'; selectedTeam = 0;
+  online?.onStrategyChanged();
+  $('upload-error').hidden = true;
+  $('script-status').textContent = '双方已装载同一份巅峰脚本 · 同属性、同反应约束';
+  resetMatch(); togglePlay(); void runAssessment(0);
+}
+function nextMatch() {
+  leaveReplay(false); online?.cancelWatch(); importSequence++; importPending = false;
+  matchSeed = (matchSeed + 1) >>> 0;
+  resetMatch(); togglePlay();
+}
 function installStrategy(strategy, team, source, autoStart = false) {
+  cancelDuelAssessment();
   leaveReplay(false);
   importSequence++;
   importPending = false;
@@ -234,6 +306,7 @@ function leaveReplay(reset = true) {
   if (reset) { online?.cancelWatch(); resetMatch(); }
 }
 function loadReplay(replay) {
+  cancelDuelAssessment();
   const checked = replay.strategies.map(strategy => parseStrategyText(JSON.stringify(strategy)));
   if (checked.length !== 2) throw new Error('对局记录缺少双方脚本。');
   importSequence++; importPending = false; editorImportSequence++;
@@ -279,7 +352,7 @@ function selectTeam(team) {
   if (!assessments[team]) void runAssessment(team);
 }
 function renderStats() {
-  const labels = [['damage','造成伤害'], ['maxCombo','最高连击'], ['jumps','跳跃次数'], ['specials','必杀次数']];
+  const labels = [['damage','造成伤害'], ['maxCombo','最高连击'], ['blocks','有效格挡'], ['jumps','跳跃次数'], ['specials','必杀次数']];
   $('stats-content').innerHTML = labels.map(([key,label]) => {
     const a = Math.round(match.fighters[0].stats[key] || 0);
     const b = Math.round(match.fighters[1].stats[key] || 0);
@@ -317,12 +390,13 @@ function updateUI() {
     $(`power-box-${team}`).classList.toggle('full', meter >= 100);
     const condition = fighter.knockdownRemaining > 0 ? '倒地' : fighter.hurtRemaining > 0 ? '受击硬直' : phaseNames[fighter.phase] || '观察';
     $(`action-${team}`).textContent = playback === 'ready' ? `${team.toUpperCase()} · 等待指令` : `${team.toUpperCase()} · ${ACTIONS[fighter.action]?.label || '观察'} / ${condition}`;
+    $(`intent-${team}`).textContent = playback === 'ready' ? '观察习惯 · 寻找破绽' : fighter.lastDecision?.label || fighter.ruleLabel || '观察局势';
   }
   const seconds = Math.max(0, Math.ceil(match.duration - match.time));
   $('clock').textContent = `${String(Math.floor(seconds / 60)).padStart(2,'0')}:${String(seconds % 60).padStart(2,'0')}`;
   const stateText = match.status === 'finished' ? '对战结束' : { ready:'准备就绪', playing:'对战进行中', paused:'已暂停' }[playback];
-  $('match-status').textContent = `${stateText}${replayContext ? ' · 对局重演' : ''}${mirrorMatch ? ' · 同策略镜像' : ''}`;
-  $('match-status').title = mirrorMatch ? '双方使用相同规则和对称开局，动作同步是预期结果。可为其中一方切换打法。' : '双方按同一时刻的局势独立执行各自策略。';
+  $('match-status').textContent = `${stateText}${replayContext ? ' · 对局重演' : ''}${mirrorMatch ? ' · 同策略对决' : ''}`;
+  $('match-status').title = '双方能力与反应约束相同；概率规则使用各自独立的临场选择，同一对局编号可复现。';
   $('match-dot').className = `status-dot ${playback === 'playing' ? 'live' : 'muted'}`;
   $('play-label').textContent = match.status === 'finished' ? '再战一场' : playback === 'playing' ? '暂停对战' : playback === 'paused' ? '继续对战' : '开始对战';
   $('play-icon').textContent = playback === 'playing' ? 'Ⅱ' : '▶';
@@ -352,7 +426,7 @@ function finishMatch() {
     $('replay-description').textContent = agrees ? `对局 ${replayContext.matchId.slice(0,12)} · 重演结果已核对，与服务器一致` : `对局 ${replayContext.matchId.slice(0,12)} · 检测到版本或重演差异，以服务器记录为准`;
     updateUI(); return;
   }
-  history.unshift({ names:strategies.map(strategy => strategy.name), winner, hp:match.fighters.map(fighter => Math.ceil(fighter.hp)), time:Number(match.time.toFixed(1)), date:new Date().toISOString(), reason:match.finishReason });
+  history.unshift({ names:strategies.map(strategy => strategy.name), winner, hp:match.fighters.map(fighter => Math.ceil(fighter.hp)), time:Number(match.time.toFixed(1)), date:new Date().toISOString(), reason:match.finishReason, seed:match.seed });
   history = history.slice(0,20);
   try { localStorage.setItem(storageKey, JSON.stringify(history)); } catch { toast('比赛已完成；当前浏览器无法保存本地记录。'); }
   updateUI();
@@ -384,6 +458,18 @@ function frame(timestamp) {
 }
 
 $('play-button').addEventListener('click', togglePlay);
+$('champion-duel-button').addEventListener('click', startChampionDuel);
+$('next-match-button').addEventListener('click', nextMatch);
+$('duel-test-button').addEventListener('click', () => { void runDuelAssessment(); });
+$('seed-input').addEventListener('change', event => {
+  if (replayContext) return;
+  const value = Number(event.target.value);
+  if (!Number.isInteger(value) || value < 0 || value > 0xffffffff || !event.target.value.trim()) {
+    event.target.value = String(matchSeed); toast('对局编号请输入 0–4294967295 的整数'); return;
+  }
+  matchSeed = value; online?.cancelWatch(); importSequence++; importPending = false;
+  resetMatch(); toast(`已装载对局 ${matchSeed} · 点击开始对战可复现`);
+});
 $('bot-cards').addEventListener('click', event => {
   const button = event.target.closest('[data-practice-bot]');
   const bot = BOTS.find(item => item.id === button?.dataset.practiceBot);
@@ -438,7 +524,7 @@ $('inspect-button').addEventListener('click', () => {
   accumulator = 0; updateUI();
 });
 $('reset-button').addEventListener('click', () => { resetMatch(); toast('已重置 · 相同策略可以复现相同对局'); });
-$('result-restart').addEventListener('click', () => { resetMatch(); togglePlay(); });
+$('result-restart').addEventListener('click', () => { if (replayContext) { resetMatch(); togglePlay(); } else nextMatch(); });
 $('step-button').addEventListener('click', () => { playback = 'paused'; countdown = 0; accumulator = 0; advanceTicks(6); audio.process(match); updateUI(); });
 $('sound-button').addEventListener('click', () => {
   audio.setMuted(!audio.muted);
@@ -506,7 +592,7 @@ $('import-file').addEventListener('change', async event => {
 function showGuide() {
   if (!$('action-reference')) {
     const section = document.createElement('details'); section.id = 'action-reference'; section.className = 'action-reference';
-    section.innerHTML = '<summary>动作参数 · 编写脚本时参考</summary><p>距离是双方中心的水平距离；z 是离地高度。满能量 100 可释放一次必杀。下列参数为原型当前版本。</p><table><thead><tr><th>动作</th><th>射程</th><th>体力</th><th>前摇 / 生效 / 恢复</th></tr></thead><tbody>' + Object.entries(ACTIONS).filter(([id,action]) => action.damage || ['guard','duck','dodge','jump'].includes(id)).map(([,action]) => `<tr><td>${escape(action.label)}</td><td>${action.range || '—'}</td><td>${action.cost}</td><td>${Math.round(action.windup*1000)} / ${Math.round(action.active*1000)} / ${Math.round(action.recovery*1000)} ms</td></tr>`).join('') + '</tbody></table>';
+    section.innerHTML = '<summary>动作参数 · 编写脚本时参考</summary><p>距离是双方中心的水平距离；z 是离地高度。满能量 100 可释放一次必杀。下列参数为原型当前版本。</p><table><thead><tr><th>动作</th><th>射程</th><th>体力</th><th>前摇 / 生效 / 恢复</th></tr></thead><tbody>' + Object.entries(ACTIONS).filter(([id,action]) => action.damage || ['guard','crouchGuard','duck','dodge','jump'].includes(id)).map(([,action]) => `<tr><td>${escape(action.label)}</td><td>${action.range || '—'}</td><td>${action.cost}</td><td>${Math.round(action.windup*1000)} / ${Math.round(action.active*1000)} / ${Math.round(action.recovery*1000)} ms</td></tr>`).join('') + '</tbody></table>';
     $('guide-dialog').querySelector('.prototype-note').before(section);
   }
   pauseForDialog($('guide-dialog'));
@@ -529,6 +615,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && playback === 'playing') { playback = 'paused'; accumulator = 0; updateUI(); }
   previousTime = 0;
 });
+$('seed-input').value = String(matchSeed);
 renderBots(); renderStrategy(); updateUI(); void runAssessment(0);
 online = initOnlineArena({getStrategy:() => strategies[0],loadReplay,pauseForDialog,notify:toast});
 requestAnimationFrame(frame);

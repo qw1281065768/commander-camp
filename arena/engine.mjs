@@ -1,5 +1,8 @@
 /** CIRCUIT / classic fighter: deterministic 60 Hz simulation, 10 Hz strategies. */
 export const STEP = 1 / 60;
+export const RULESET_VERSION = '0.4.0';
+export const REACTION_DELAY = .1;
+export const HISTORY_WINDOW = 4;
 export const GRAVITY = 1350;
 export const BOUNDS = Object.freeze({ left: 112, right: 888, top: 320, bottom: 320 });
 export const ACTIONS = Object.freeze({
@@ -7,19 +10,21 @@ export const ACTIONS = Object.freeze({
   move:    { label: '前进',   windup: 0,    active: .1,  recovery: 0,   range: 0,   damage: 0, cost: 0, speed: 175 },
   retreat: { label: '后撤',   windup: 0,    active: .1,  recovery: 0,   range: 0,   damage: 0, cost: 0, speed: 125 },
   strafe:  { label: '后撤步', windup: 0,    active: .1,  recovery: 0,   range: 0,   damage: 0, cost: 0, speed: 125 },
-  jab:     { label: '轻拳',   windup: .12,  active: .1,  recovery: .22, range: 108, damage: 4, cost: 5, height: 'high', hitstun: .38, push: 100, hitstop: 3, cancel: true },
-  heavy:   { label: '重拳',   windup: .23,  active: .12, recovery: .36, range: 122, damage: 9, cost: 12, height: 'high', hitstun: .48, push: 220, hitstop: 5 },
-  kick:    { label: '踢击',   windup: .23,  active: .12, recovery: .3,  range: 164, damage: 6, cost: 8, height: 'mid', hitstun: .38, push: 130, hitstop: 4, cancel: true },
+  jab:     { label: '轻拳',   windup: .12,  active: .1,  recovery: .32, range: 108, damage: 4, cost: 5, height: 'high', hitstun: .45, push: 85, hitstop: 3, cancel: true },
+  heavy:   { label: '重拳',   windup: .32,  active: .12, recovery: .45, range: 122, damage: 12, cost: 14, height: 'overhead', hitstun: .48, push: 180, hitstop: 5 },
+  kick:    { label: '踢击',   windup: .28,  active: .1,  recovery: .48, range: 164, damage: 6, cost: 11, height: 'mid', hitstun: .4, push: 100, hitstop: 4, cancel: true },
   sweep:   { label: '扫堂腿', windup: .23,  active: .12, recovery: .36, range: 130, damage: 5, cost: 10, height: 'low', hitstun: .3, push: 190, hitstop: 4, knockdown: .75 },
   dash:    { label: '突进拳', windup: .18,  active: .12, recovery: .34, range: 126, damage: 7, cost: 14, height: 'mid', hitstun: .4, push: 180, hitstop: 4 },
-  guard:   { label: '格挡',   windup: .03,  active: .42, recovery: .05, range: 0,   damage: 0, cost: 0 },
+  guard:   { label: '站防',   windup: .05,  active: .55, recovery: .05, range: 0,   damage: 0, cost: 0 },
+  crouchGuard: { label: '蹲防', windup: .05, active: .55, recovery: .05, range: 0, damage: 0, cost: 0 },
+  throw:   { label: '近身投', windup: .18,  active: .1, recovery: .72, range: 76, damage: 12, cost: 18, height: 'throw', hitstun: .45, push: 180, knockdown: .85, hitstop: 6 },
   duck:    { label: '下蹲',   windup: .04,  active: .28, recovery: .08, range: 0,   damage: 0, cost: 1 },
   dodge:   { label: '闪避步', windup: .03,  active: .18, recovery: .25, range: 0,   damage: 0, cost: 12 },
   jump:    { label: '前跳',   windup: .05,  active: .54, recovery: .12, range: 0,   damage: 0, cost: 12 },
   airkick: { label: '飞踢',   windup: .1,   active: .2,  recovery: .26, range: 146, damage: 8, cost: 9, height: 'air', hitstun: .42, push: 180, hitstop: 5 },
   uppercut:{ label: '升龙拳', windup: .12,  active: .24, recovery: .4,  range: 116, damage: 10,cost: 17, height: 'antiAir', hitstun: .5, push: 210, launch: 360, knockdown: .8, hitstop: 6 },
-  special: { label: '超必杀', windup: .2,   active: .68, recovery: .44, range: 250, damage: 36,cost: 0, height: 'special', hitstun: .42, push: 65, hitstop: 5,
-    hits: [{ at: .2, damage: 8 }, { at: .47, damage: 10 }, { at: .74, damage: 18, push: 420, launch: 450, knockdown: 1.2, hitstop: 10 }] },
+  special: { label: '超必杀', windup: .28,  active: .62, recovery: .65, range: 185, damage: 36,cost: 0, height: 'special', hitstun: .4, push: 50, hitstop: 5,
+    hits: [{ at: .28, damage: 8 }, { at: .53, damage: 10 }, { at: .78, damage: 18, push: 420, launch: 450, knockdown: 1.2, hitstop: 10 }] },
 });
 
 const condition = (field, op, value) => ({ field, op, value });
@@ -75,8 +80,9 @@ export const PRESETS = [
   },
 ];
 
-const NUMERIC_FIELDS = new Set(['distance', 'self.hp', 'self.stamina', 'self.meter', 'self.z', 'self.combo', 'self.canCancel', 'self.grounded', 'opponent.hp', 'opponent.stamina', 'opponent.meter', 'opponent.z', 'opponent.grounded', 'time', 'edgeDistance']);
-const STRING_FIELDS = new Set(['self.action', 'self.phase', 'opponent.action', 'opponent.phase']);
+const NUMERIC_FIELDS = new Set(['distance', 'self.hp', 'self.stamina', 'self.meter', 'self.z', 'self.combo', 'self.canCancel', 'self.grounded', 'self.hpLead', 'self.lastActionAge', 'self.lastAttackAge', 'self.lastAttackResultAge', 'self.attackStreak', 'opponent.hp', 'opponent.stamina', 'opponent.meter', 'opponent.z', 'opponent.grounded', 'opponent.actionAge', 'opponent.hurtRemaining', 'opponent.knockdownRemaining', 'opponent.recoveryRemaining', 'opponent.recentJumps', 'opponent.recentGuards', 'opponent.recentLows', 'opponent.recentThrows', 'opponent.recentWhiffs', 'opponent.recentAttacks', 'opponent.lastAttackAge', 'time', 'edgeDistance', 'observationDelay']);
+const STRING_FIELDS = new Set(['self.action', 'self.phase', 'self.lastAction', 'self.lastAttack', 'self.lastAttackResult', 'opponent.action', 'opponent.phase', 'opponent.lastAttack']);
+const ATTACK_RESULTS = new Set(['none', 'pending', 'hit', 'blocked', 'miss', 'interrupted']);
 const OPS = new Set(['lt', 'lte', 'gt', 'gte', 'eq', 'neq']);
 const PHASES = new Set(['idle', 'windup', 'active', 'recovery']);
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
@@ -114,7 +120,7 @@ export function validateStrategy(input) {
     if (NUMERIC_FIELDS.has(test.field) && (typeof test.value !== 'number' || !Number.isFinite(test.value))) errors.push(`${label}：${test.field} 需要有限数值。`);
     if (STRING_FIELDS.has(test.field)) {
       if (!['eq', 'neq'].includes(test.op)) errors.push(`${label}：动作和阶段只能使用 eq / neq。`);
-      const allowed = test.field.endsWith('.phase') ? PHASES.has(test.value) : typeof test.value === 'string' && own(ACTIONS, test.value);
+      const allowed = test.field === 'self.lastAttackResult' ? ATTACK_RESULTS.has(test.value) : test.field.endsWith('.phase') ? PHASES.has(test.value) : typeof test.value === 'string' && own(ACTIONS, test.value);
       if (!allowed) errors.push(`${label}：动作或阶段名称无效。`);
     }
     return { field: test.field, op: test.op, value: test.value };
@@ -125,7 +131,10 @@ export function validateStrategy(input) {
     const knownAction = typeof entry.action === 'string' && own(ACTIONS, entry.action);
     if (!knownAction) errors.push(`${label}：未知动作 ${describeValue(entry.action)}。`);
     if (entry.label !== undefined && (typeof entry.label !== 'string' || entry.label.length > 80)) errors.push(`${label}：label 最多 80 个字符。`);
-    return { label: typeof entry.label === 'string' ? entry.label : (knownAction ? ACTIONS[entry.action].label : label), when: checkCondition(entry.when, label), action: entry.action };
+    if (entry.chance !== undefined && (typeof entry.chance !== 'number' || !Number.isFinite(entry.chance) || entry.chance < 0 || entry.chance > 1)) errors.push(`${label}：chance 必须为 0–1 的有限数值。`);
+    if (entry.cooldown !== undefined && (typeof entry.cooldown !== 'number' || !Number.isFinite(entry.cooldown) || entry.cooldown < 0 || entry.cooldown > 60)) errors.push(`${label}：cooldown 必须为 0–60 秒的有限数值。`);
+    return { label: typeof entry.label === 'string' ? entry.label : (knownAction ? ACTIONS[entry.action].label : label), when: checkCondition(entry.when, label), action: entry.action,
+      ...(entry.chance === undefined ? {} : { chance: entry.chance }), ...(entry.cooldown === undefined ? {} : { cooldown: entry.cooldown }) };
   });
   if (input.name !== undefined && (typeof input.name !== 'string' || input.name.trim().length === 0 || input.name.length > 30)) errors.push('name 必须是 1–30 个字符的名称。');
   const strategy = errors.length ? null : {
@@ -147,6 +156,44 @@ const facingSign = fighter => fighter.facing === 0 ? 1 : -1;
 const grounded = fighter => fighter.z <= .001 && fighter.vz <= 0;
 const CANCEL_ACTIONS = new Set(['heavy', 'uppercut', 'special']);
 const LOCOMOTION = new Set(['idle', 'move', 'retreat', 'strafe']);
+const DEFENSES = new Set(['guard', 'crouchGuard']);
+
+// Non-cryptographic simulation randomness, local to each participant. It never
+// depends on health, results or the other player's number of random choices.
+function initialRandomState(seed, streamId) {
+  let value = (seed ^ Math.imul((streamId + 1) >>> 0, 0x9e3779b9)) >>> 0;
+  value = Math.imul(value ^ (value >>> 16), 0x21f0aaad);
+  value = Math.imul(value ^ (value >>> 15), 0x735a2d97);
+  return (value ^ (value >>> 15)) >>> 0;
+}
+function randomChoice(fighter) {
+  fighter.randomState = (fighter.randomState + 0x6d2b79f5) >>> 0;
+  let value = fighter.randomState;
+  value = Math.imul(value ^ (value >>> 15), value | 1);
+  value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+  return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+}
+
+function publicFrame(state) {
+  return {
+    time: state.time, tick: state.combatTick,
+    fighters: state.fighters.map(fighter => ({
+      x: fighter.x, z: fighter.z, hp: fighter.hp, stamina: fighter.stamina, meter: fighter.meter,
+      grounded: grounded(fighter) ? 1 : 0, action: fighter.action, phase: fighter.phase,
+      actionAge: fighter.actionElapsed, hurtRemaining: fighter.hurtRemaining,
+      knockdownRemaining: fighter.knockdownRemaining,
+      recoveryRemaining: fighter.phase === 'recovery' ? Math.max(0, fighter.actionDuration - fighter.actionElapsed) : 0,
+    })),
+  };
+}
+function rememberPublic(state, actor, kind, action) {
+  state.publicHistory.push({ time: state.time, tick: state.combatTick + 1, actor, kind, action });
+  if (state.publicHistory.length > 128) state.publicHistory.splice(0, state.publicHistory.length - 128);
+}
+function rememberAttackResult(state, fighter, result) {
+  fighter.lastAttackResult = result;
+  fighter.lastAttackResultAt = state.time;
+}
 
 function emit(state, type, actor, target, text, extras = {}) {
   const who = state.fighters[typeof target === 'number' ? target : actor];
@@ -154,14 +201,17 @@ function emit(state, type, actor, target, text, extras = {}) {
   if (state.events.length > 120) state.events.splice(0, state.events.length - 120);
 }
 
-export function createMatch({ strategies = [PRESETS[0], PRESETS[1]], seed = 42, duration = 60 } = {}) {
+export function createMatch({ strategies = [PRESETS[0], PRESETS[1]], seed = 42, duration = 60, streamIds = [0, 1] } = {}) {
   if (!Array.isArray(strategies) || strategies.length !== 2) throw new Error('需要两套策略。');
   const checked = strategies.map(validateStrategy);
   if (checked.some(result => !result.valid)) throw new Error(checked.flatMap(result => result.errors).join('\n'));
+  if (!Array.isArray(streamIds) || streamIds.length !== 2 || streamIds.some(id => !Number.isInteger(id) || id < 0 || id > 0xffffffff)) throw new Error('streamIds 需要两个 0–4294967295 的整数。');
+  const safeSeed = Number.isFinite(seed) ? Math.trunc(seed) >>> 0 : 42;
   const state = {
     tick: 0, combatTick: 0, time: 0, visualTime: 0, hitstop: 0,
     duration: Number.isFinite(duration) ? clamp(duration, 1, 300) : 60,
-    status: 'running', winner: null, seed: Number.isFinite(seed) ? Math.trunc(seed) : 42,
+    status: 'running', winner: null, seed: safeSeed, streamIds: [...streamIds], rulesetVersion: RULESET_VERSION,
+    observationFrames: [], publicHistory: [],
     strategies: checked.map(result => result.strategy), eventId: 0, attackId: 0, decisionId: 0, events: [],
     fighters: checked.map((result, id) => ({
       id, name: result.strategy.name, x: id === 0 ? 300 : 700, y: 320, z: 0, vz: 0, radius: 25,
@@ -169,28 +219,55 @@ export function createMatch({ strategies = [PRESETS[0], PRESETS[1]], seed = 42, 
       action: 'idle', actionId: null, phase: 'idle', actionElapsed: 0, actionDuration: 0,
       actionProgress: 0, phaseProgress: 0, ruleIndex: -1, ruleLabel: '等待策略执行',
       lastDecision: null, decisionTrace: null,
+      streamId: streamIds[id], randomState: initialRandomState(safeSeed, streamIds[id]), ruleReadyAt: result.strategy.rules.map(() => 0),
+      lastAction: 'idle', lastActionAt: 0, lastAttack: 'idle', lastAttackAt: -100,
+      lastAttackResult: 'none', lastAttackResultAt: -100, attackStreak: 0,
       lastExertionTime: -10, hasHit: false, hitMask: 0, wasAvoided: false, evasionCandidate: null, attackResolved: false,
       stunRemaining: 0, hurtRemaining: 0, knockdownRemaining: 0, invulnerableRemaining: 0,
       knockbackV: 0, airVelocityX: 0, jumpCooldown: 0,
       combo: 0, comboTimer: 0, lastHitAt: -10, canCancel: false, cancelRemaining: 0,
-      stats: { damage: 0, hits: 0, attacks: 0, blocks: 0, dodges: 0, jumps: 0, specials: 0, maxCombo: 0 },
+      stats: { damage: 0, hits: 0, attacks: 0, blocks: 0, dodges: 0, jumps: 0, specials: 0, maxCombo: 0, throws: 0, throwTechs: 0, punishes: 0, counterHits: 0 },
     })),
   };
+  state.observationFrames.push(publicFrame(state));
   emit(state, 'start', null, null, 'ROUND 1 · FIGHT');
   return state;
 }
 
 export function observe(state, index) {
-  const self = state.fighters[index], opponent = state.fighters[1 - index];
+  const self = state.fighters[index];
+  const cutoffTick = Math.max(0, state.combatTick - Math.round(REACTION_DELAY / STEP));
+  const frame = state.observationFrames.findLast(item => item.tick <= cutoffTick) || state.observationFrames[0];
+  const opponent = frame.fighters[1 - index];
+  const recent = state.publicHistory.filter(event => event.actor === 1 - index && event.tick <= frame.tick && event.time > frame.time - HISTORY_WINDOW);
+  const lastAttack = recent.findLast(event => event.kind === 'action' && ACTIONS[event.action].damage > 0);
+  const count = predicate => recent.filter(predicate).length;
   return {
-    distance: distance(self, opponent), 'self.hp': self.hp, 'self.stamina': self.stamina,
+    distance: distance(frame.fighters[index], opponent), 'self.hp': self.hp, 'self.stamina': self.stamina,
     'self.meter': self.meter, 'self.z': self.z, 'self.combo': self.combo,
     'self.canCancel': self.canCancel ? 1 : 0, 'self.grounded': grounded(self) ? 1 : 0,
     'self.action': self.action, 'self.phase': self.phase,
+    'self.hpLead': self.hp - opponent.hp,
+    'self.lastAction': self.lastAction, 'self.lastActionAge': state.time - self.lastActionAt,
+    'self.lastAttack': self.lastAttack, 'self.lastAttackAge': state.time - self.lastAttackAt,
+    'self.lastAttackResult': self.lastAttackResult, 'self.lastAttackResultAge': state.time - self.lastAttackResultAt,
+    'self.attackStreak': self.attackStreak,
     'opponent.hp': opponent.hp, 'opponent.stamina': opponent.stamina,
-    'opponent.meter': opponent.meter, 'opponent.z': opponent.z, 'opponent.grounded': grounded(opponent) ? 1 : 0,
+    'opponent.meter': opponent.meter, 'opponent.z': opponent.z, 'opponent.grounded': opponent.grounded,
     'opponent.action': opponent.action, 'opponent.phase': opponent.phase,
-    time: state.time, edgeDistance: Math.min(self.x - BOUNDS.left, BOUNDS.right - self.x),
+    'opponent.actionAge': opponent.actionAge,
+    'opponent.hurtRemaining': opponent.hurtRemaining,
+    'opponent.knockdownRemaining': opponent.knockdownRemaining,
+    'opponent.recoveryRemaining': opponent.recoveryRemaining,
+    'opponent.recentJumps': count(event => event.kind === 'action' && event.action === 'jump'),
+    'opponent.recentGuards': count(event => event.kind === 'action' && DEFENSES.has(event.action)),
+    'opponent.recentLows': count(event => event.kind === 'action' && ACTIONS[event.action].height === 'low'),
+    'opponent.recentThrows': count(event => event.kind === 'action' && event.action === 'throw'),
+    'opponent.recentWhiffs': count(event => event.kind === 'miss'),
+    'opponent.recentAttacks': count(event => event.kind === 'action' && ACTIONS[event.action].damage > 0),
+    'opponent.lastAttack': lastAttack?.action || 'idle',
+    'opponent.lastAttackAge': lastAttack ? state.time - lastAttack.time : 100,
+    time: state.time, edgeDistance: Math.min(self.x - BOUNDS.left, BOUNDS.right - self.x), observationDelay: state.time - frame.time,
   };
 }
 
@@ -239,6 +316,7 @@ function choose(state, index, observation) {
     return null;
   }
   const busy = fighter.actionDuration > 0;
+  const canReleaseGuard = busy && DEFENSES.has(fighter.action) && fighter.actionElapsed >= .15 - 1e-8;
   const rules = state.strategies[index].rules;
   let selected = null;
   for (let i = 0; i < rules.length; i++) {
@@ -246,21 +324,31 @@ function choose(state, index, observation) {
     const matched = matches(candidate.when, observation);
     const hitCancel = fighter.canCancel && CANCEL_ACTIONS.has(candidate.action);
     const jumpAttack = fighter.action === 'jump' && fighter.z > 18 && candidate.action === 'airkick';
-    const unavailable = unavailableReason(fighter, candidate.action) || (busy && !hitCancel && !jumpAttack ? lockedReason(fighter) : null);
-    const check = { ruleIndex: i, label: candidate.label, action: candidate.action, matched, legal: !unavailable, reason: '', status: 'condition-failed' };
+    const unavailable = unavailableReason(fighter, candidate.action) || (busy && !hitCancel && !jumpAttack && !canReleaseGuard ? lockedReason(fighter) : null);
+    const cooldownRemaining = Math.max(0, fighter.ruleReadyAt[i] - state.time);
+    const chance = candidate.chance ?? 1;
+    const check = { ruleIndex: i, label: candidate.label, action: candidate.action, matched, legal: !unavailable && cooldownRemaining <= 1e-8, reason: '', status: 'condition-failed', chance, roll: null, cooldownRemaining };
     if (selected) {
       check.status = 'lower-priority'; check.reason = `更高优先级规则 ${selected.ruleIndex + 1} 已选中`;
     } else if (!matched) {
       check.reason = '条件不满足';
     } else if (unavailable) {
       check.status = 'unavailable'; check.reason = unavailable;
+    } else if (cooldownRemaining > 1e-8) {
+      check.status = 'cooldown'; check.reason = `本条规则冷却中：剩余 ${rounded(cooldownRemaining)} 秒`;
     } else {
-      check.status = 'selected'; check.reason = busy && hitCancel ? '命中确认 · 允许取消接招' : jumpAttack ? '跳跃中 · 允许接飞踢' : '首条条件满足且动作可用的规则';
-      selected = { ...candidate, ruleIndex: i, canceled: busy && hitCancel };
+      check.roll = chance > 0 && chance < 1 ? randomChoice(fighter) : null;
+      if (chance === 0 || (check.roll !== null && check.roll >= chance)) {
+        check.status = 'chance-skipped'; check.reason = `混合策略本次跳过（执行概率 ${Math.round(chance * 100)}%）`;
+      } else {
+        const held = canReleaseGuard && candidate.action === fighter.action;
+        check.status = 'selected'; check.reason = held ? '持续防守 · 保持生效且不重启前摇' : canReleaseGuard ? '防守已生效 · 无格挡硬直，允许放开或切换' : busy && hitCancel ? '命中确认 · 允许取消接招' : jumpAttack ? '跳跃中 · 允许接飞踢' : '首条条件满足且动作可用的规则';
+        selected = { ...candidate, ruleIndex: i, canceled: busy && hitCancel, held };
+      }
     }
     trace.checks.push(check);
   }
-  if (!selected && busy) {
+  if (!selected && busy && !canReleaseGuard) {
     trace.blockedReason = lockedReason(fighter);
     return null;
   }
@@ -279,13 +367,14 @@ function updatePhase(fighter) {
     fighter.phase = 'idle'; fighter.actionProgress = 0; fighter.phaseProgress = 0; return;
   }
   const definition = ACTIONS[fighter.action], elapsed = fighter.actionElapsed;
+  const activeEnd = DEFENSES.has(fighter.action) ? fighter.actionDuration - definition.recovery : definition.windup + definition.active;
   fighter.actionProgress = clamp(elapsed / fighter.actionDuration, 0, 1);
   if (elapsed < definition.windup - 1e-8) {
     fighter.phase = 'windup'; fighter.phaseProgress = elapsed / definition.windup;
-  } else if (elapsed < definition.windup + definition.active - 1e-8) {
-    fighter.phase = 'active'; fighter.phaseProgress = (elapsed - definition.windup) / definition.active;
+  } else if (elapsed < activeEnd - 1e-8) {
+    fighter.phase = 'active'; fighter.phaseProgress = (elapsed - definition.windup) / (activeEnd - definition.windup);
   } else {
-    fighter.phase = 'recovery'; fighter.phaseProgress = definition.recovery ? (elapsed - definition.windup - definition.active) / definition.recovery : 1;
+    fighter.phase = 'recovery'; fighter.phaseProgress = definition.recovery ? (elapsed - activeEnd) / definition.recovery : 1;
   }
 }
 
@@ -297,6 +386,14 @@ function clearAction(fighter) {
 
 function beginAction(state, fighter, selection) {
   const definition = ACTIONS[selection.action];
+  if (selection.held) {
+    // Holding the same defense is a real decision, but not a fresh action: do
+    // not replay startup, history, action age or the rule's activation cooldown.
+    fighter.ruleIndex = selection.ruleIndex; fighter.ruleLabel = selection.label;
+    fighter.actionDuration = Math.max(fighter.actionDuration, fighter.actionElapsed + .1 + STEP + definition.recovery);
+    updatePhase(fighter);
+    return;
+  }
   if (selection.canceled) emit(state, 'cancel', fighter.id, null, `${fighter.name} 命中确认 → ${definition.label}`, { fromAction: fighter.action, action: selection.action });
   fighter.action = selection.action;
   fighter.actionId = definition.damage > 0 ? ++state.attackId : null;
@@ -305,12 +402,15 @@ function beginAction(state, fighter, selection) {
   fighter.actionDuration = definition.windup + definition.active + definition.recovery;
   fighter.facing = direction(fighter, state.fighters[1 - fighter.id]);
   fighter.ruleIndex = selection.ruleIndex; fighter.ruleLabel = selection.label;
+  if (selection.ruleIndex >= 0) fighter.ruleReadyAt[selection.ruleIndex] = state.time + (selection.cooldown ?? 0);
+  fighter.lastAction = selection.action; fighter.lastActionAt = state.time;
   fighter.hasHit = false; fighter.hitMask = 0; fighter.wasAvoided = false;
   fighter.evasionCandidate = null; fighter.attackResolved = false;
   fighter.canCancel = false; fighter.cancelRemaining = 0;
   fighter.canceledInto = Boolean(selection.canceled);
   fighter.stamina = Math.max(0, fighter.stamina - definition.cost);
   if (definition.cost > 0) fighter.lastExertionTime = state.time;
+  if (definition.damage > 0 || DEFENSES.has(selection.action) || selection.action === 'jump') rememberPublic(state, fighter.id, 'action', selection.action);
   if (selection.action === 'jump') {
     fighter.vz = 540; fighter.airVelocityX = facingSign(fighter) * 190; fighter.jumpCooldown = 2.2;
     fighter.stats.jumps++;
@@ -327,6 +427,9 @@ function beginAction(state, fighter, selection) {
     emit(state, 'special', fighter.id, 1 - fighter.id, `${fighter.name} · 超必杀！`, { action: 'special', actionId: fighter.actionId });
   }
   if (definition.damage > 0) {
+    fighter.attackStreak = fighter.lastAttack === selection.action ? fighter.attackStreak + 1 : 1;
+    fighter.lastAttack = selection.action; fighter.lastAttackAt = state.time;
+    rememberAttackResult(state, fighter, 'pending');
     fighter.stats.attacks++;
     emit(state, 'attack', fighter.id, 1 - fighter.id, `${fighter.name} · ${definition.label}`, { action: fighter.action, actionId: fighter.actionId });
   } else if (selection.action === 'dodge') emit(state, 'dodge', fighter.id, null, `${fighter.name} · 后闪`);
@@ -339,10 +442,12 @@ function attackGeometry(attacker, target, definition) {
   switch (definition.height) {
     case 'low': return target.z < 22 && attacker.z < 15;
     case 'high': return Math.abs(attacker.z - target.z) <= 68;
+    case 'overhead': return Math.abs(attacker.z - target.z) <= 68;
     case 'mid': return Math.abs(attacker.z - target.z) <= 58;
     case 'air': return attacker.z > 8 && attacker.z - target.z < 105 && target.z - attacker.z < 70;
     case 'antiAir': return target.z <= attacker.z + 140 && target.z + 80 >= attacker.z - 25;
     case 'special': return target.z < 150;
+    case 'throw': return grounded(attacker) && target.z < 12 && target.hurtRemaining <= 0 && target.knockdownRemaining <= 0;
     default: return false;
   }
 }
@@ -360,6 +465,8 @@ function resolveAttack(state, attacker) {
   if (!definition.damage || attacker.attackResolved) return;
   attacker.attackResolved = true;
   if (attacker.hasHit) return;
+  rememberAttackResult(state, attacker, 'miss');
+  rememberPublic(state, attacker.id, 'miss', attacker.action);
   emit(state, 'miss', attacker.id, null, `${attacker.name} ${definition.label}落空`, { action: attacker.action, actionId: attacker.actionId });
   if (!attacker.evasionCandidate) return;
   const target = state.fighters[1 - attacker.id];
@@ -380,7 +487,7 @@ function moveFighter(state, fighter) {
     if (fighter.canceledInto && fighter.action === 'heavy' && fighter.phase === 'windup') inputV = facingSign(fighter) * 160;
   }
   if (!grounded(fighter)) inputV += fighter.airVelocityX;
-  fighter.x = clamp(fighter.x + (inputV + fighter.knockbackV) * STEP, BOUNDS.left, BOUNDS.right);
+  fighter.x = rounded(clamp(fighter.x + (inputV + fighter.knockbackV) * STEP, BOUNDS.left, BOUNDS.right));
   fighter.knockbackV *= .86;
   if (Math.abs(fighter.knockbackV) < .5) fighter.knockbackV = 0;
   if (fighter.z > 0 || fighter.vz > 0) {
@@ -402,8 +509,8 @@ function separateFighters(state) {
   if (gap >= minimum) return;
   const sign = b.x >= a.x ? 1 : -1;
   const push = (minimum - gap) / 2;
-  a.x = clamp(a.x - sign * push, BOUNDS.left, BOUNDS.right);
-  b.x = clamp(b.x + sign * push, BOUNDS.left, BOUNDS.right);
+  a.x = rounded(clamp(a.x - sign * push, BOUNDS.left, BOUNDS.right));
+  b.x = rounded(clamp(b.x + sign * push, BOUNDS.left, BOUNDS.right));
 }
 
 function impactFor(state, attacker) {
@@ -420,19 +527,26 @@ function impactFor(state, attacker) {
   if (!attackGeometry(attacker, target, definition)) return null;
   if (definition.height === 'high' && target.action === 'duck' && target.phase === 'active') { attacker.evasionCandidate = 'duck'; return null; }
   const frontal = (attacker.x - target.x) * facingSign(target) >= -10;
-  const guarding = target.action === 'guard' && target.phase === 'active' && definition.height !== 'low' && frontal;
+  const guardCovers = target.action === 'guard' ? !['low', 'throw'].includes(definition.height)
+    : target.action === 'crouchGuard' && !['overhead', 'air', 'throw'].includes(definition.height);
+  const guarding = guardCovers && target.phase === 'active' && frontal;
   const strain = hit.damage * (attacker.action === 'heavy' || attacker.action === 'special' ? 2 : 1.4);
   const breaks = guarding && target.stamina < strain;
+  const targetAttacking = ACTIONS[target.action].damage > 0;
+  const counterHit = !guarding && targetAttacking && target.phase === 'windup';
+  const punish = !guarding && targetAttacking && target.phase === 'recovery';
+  const bonus = punish ? 1.2 : counterHit ? 1.1 : 1;
   return {
     actor: attacker.id, target: target.id, action: attacker.action, actionId: attacker.actionId, hitIndex,
-    damage: guarding && !breaks ? Math.max(1, hit.damage * .12) : hit.damage,
+    damage: guarding && !breaks ? Math.max(1, hit.damage * .12) : rounded(hit.damage * bonus),
     strain: guarding ? strain : 0, type: breaks ? 'break' : guarding ? 'block' : 'hit',
-    hitstun: guarding && !breaks ? .14 : hit.hitstun,
+    hitstun: guarding && !breaks ? .14 : hit.hitstun + (punish ? .08 : 0),
     push: guarding && !breaks ? hit.push * .4 : hit.push,
     launch: guarding && !breaks ? 0 : hit.launch || 0,
     knockdown: guarding && !breaks ? 0 : hit.knockdown || 0,
     hitstop: guarding && !breaks ? 2 : hit.hitstop,
     sign: facingSign(attacker), cancel: Boolean(definition.cancel && !guarding),
+    counterHit, punish, defense: guarding ? target.action : null,
   };
 }
 
@@ -447,18 +561,28 @@ function applyImpact(state, impact) {
   target.stamina = Math.max(0, target.stamina - impact.strain);
   target.lastExertionTime = state.time;
   attacker.stats.hits++; attacker.stats.damage = rounded(attacker.stats.damage + damage);
+  if (impact.action === 'throw') attacker.stats.throws++;
+  if (impact.punish) attacker.stats.punishes++;
+  if (impact.counterHit) attacker.stats.counterHits++;
+  rememberAttackResult(state, attacker, impact.type === 'block' ? 'blocked' : 'hit');
   attacker.combo = impact.type === 'block' ? 0 : continuation && attacker.comboTimer > 0 ? attacker.combo + 1 : 1;
   attacker.comboTimer = 1.1; attacker.lastHitAt = state.time;
   attacker.stats.maxCombo = Math.max(attacker.stats.maxCombo, attacker.combo);
   if (impact.action !== 'special') addMeter(attacker, 3 + damage * .55);
   addMeter(target, 2 + damage * .65);
-  const superArmor = target.action === 'special' && ['windup', 'active'].includes(target.phase) && !(impact.action === 'special' && impact.hitIndex === 2);
-  target.knockbackV = impact.sign * impact.push * (superArmor ? .12 : 1);
-  target.hurtRemaining = superArmor ? 0 : Math.max(target.hurtRemaining, impact.type === 'break' ? .7 : impact.hitstun);
+  target.knockbackV = impact.sign * impact.push;
+  target.hurtRemaining = Math.max(target.hurtRemaining, impact.type === 'break' ? .7 : impact.hitstun);
   target.stunRemaining = target.hurtRemaining;
   if (impact.type === 'block') {
     target.stats.blocks++;
-  } else if (!superArmor) {
+    // A held guard keeps its coverage through blockstun and until the next
+    // decision. Switching or attacking is still prohibited by hurtRemaining.
+    target.actionDuration = Math.max(target.actionDuration, target.actionElapsed + impact.hitstun + .1 + STEP + ACTIONS[target.action].recovery);
+  } else {
+    if (ACTIONS[target.action].damage > 0 && !target.hasHit && !target.attackResolved) {
+      rememberAttackResult(state, target, 'interrupted');
+      emit(state, 'interrupted', target.id, attacker.id, `${target.name} ${ACTIONS[target.action].label}被打断`, { action: target.action, actionId: target.actionId });
+    }
     clearAction(target);
     target.ruleLabel = impact.type === 'break' ? '防守被击破' : '受到攻击 · 硬直';
     target.ruleIndex = -1;
@@ -468,7 +592,20 @@ function applyImpact(state, impact) {
   if (impact.cancel && attacker.action === impact.action && attacker.hurtRemaining <= 0) { attacker.canCancel = true; attacker.cancelRemaining = .25; }
   state.hitstop = Math.max(state.hitstop, impact.hitstop);
   const suffix = impact.type === 'block' ? '被格挡' : impact.type === 'break' ? '击破防守' : '命中';
-  emit(state, impact.type, attacker.id, target.id, `${attacker.name} ${ACTIONS[impact.action].label}${suffix} · −${rounded(damage)} HP`, { damage: rounded(damage), action: impact.action, actionId: impact.actionId, hitIndex: impact.hitIndex, combo: attacker.combo, knockdown: !superArmor && impact.knockdown > 0 });
+  emit(state, impact.type, attacker.id, target.id, `${attacker.name} ${ACTIONS[impact.action].label}${suffix} · −${rounded(damage)} HP`, { damage: rounded(damage), action: impact.action, actionId: impact.actionId, hitIndex: impact.hitIndex, combo: attacker.combo, knockdown: impact.knockdown > 0, counterHit: impact.counterHit, punish: impact.punish, defense: impact.defense });
+}
+
+function techThrows(state, impacts) {
+  const actionIds = impacts.map(impact => impact.actionId);
+  for (const fighter of state.fighters) {
+    fighter.hasHit = true; fighter.hitMask = 1; fighter.stats.throwTechs++;
+    rememberAttackResult(state, fighter, 'blocked');
+    fighter.knockbackV = -facingSign(fighter) * 130;
+    fighter.hurtRemaining = .18; fighter.stunRemaining = .18;
+    clearAction(fighter);
+  }
+  state.hitstop = Math.max(state.hitstop, 4);
+  emit(state, 'tech', 0, 1, '双方同时近身投 · 拆投', { action: 'throw', actionIds });
 }
 
 function finish(state, reason) {
@@ -485,6 +622,7 @@ export function stepMatch(state) {
   if (state.status !== 'running') return state;
   state.tick++; state.visualTime = state.tick * STEP;
   if (state.hitstop > 0) { state.hitstop--; return state; }
+  if (state.combatTick === 0) state.observationFrames[0] = publicFrame(state);
   if (state.combatTick % 6 === 0) {
     const observations = [observe(state, 0), observe(state, 1)];
     const selections = observations.map((observation, index) => choose(state, index, observation));
@@ -503,7 +641,16 @@ export function stepMatch(state) {
   separateFighters(state);
   // Collect every impact before applying hit reactions, so trades remain possible.
   const impacts = state.fighters.map(fighter => impactFor(state, fighter)).filter(Boolean);
-  impacts.forEach(impact => applyImpact(state, impact));
+  if (impacts.length === 2 && impacts.every(impact => impact.action === 'throw')) techThrows(state, impacts);
+  else {
+    // Commit contact flags together: a trade must not report the second attack
+    // as interrupted merely because the first reaction was applied first.
+    for (const impact of impacts) {
+      state.fighters[impact.actor].hasHit = true;
+      state.fighters[impact.actor].hitMask |= 1 << impact.hitIndex;
+    }
+    impacts.forEach(impact => applyImpact(state, impact));
+  }
   state.combatTick++; state.time = Math.min(state.duration, state.combatTick * STEP);
   for (const fighter of state.fighters) {
     const wasDown = fighter.knockdownRemaining > 0;
@@ -527,7 +674,7 @@ export function stepMatch(state) {
       if (fighter.actionElapsed + 1e-8 >= definition.windup + definition.active) resolveAttack(state, fighter);
       if (fighter.actionElapsed + 1e-8 >= fighter.actionDuration) clearAction(fighter);
     }
-    if (fighter.action === 'guard') {
+    if (DEFENSES.has(fighter.action)) {
       fighter.stamina = Math.max(0, fighter.stamina - STEP * 3);
       fighter.lastExertionTime = state.time;
     } else if ((LOCOMOTION.has(fighter.action) || fighter.hurtRemaining > 0 || fighter.knockdownRemaining > 0) && state.time - fighter.lastExertionTime >= .4) {
@@ -535,6 +682,9 @@ export function stepMatch(state) {
     }
     updatePhase(fighter);
   }
+  state.observationFrames.push(publicFrame(state));
+  if (state.observationFrames.length > 9) state.observationFrames.shift();
+  state.publicHistory = state.publicHistory.filter(event => event.time > state.time - HISTORY_WINDOW - REACTION_DELAY - .2);
   if (state.fighters.some(fighter => fighter.hp <= 0)) finish(state, 'knockout');
   else if (state.time >= state.duration - 1e-8) finish(state, 'timeout');
   return state;

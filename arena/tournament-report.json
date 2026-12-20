@@ -1,0 +1,2036 @@
+{
+  "rulesetVersion": "0.4.0",
+  "strategyVersion": "adaptive-master-v1",
+  "strategyFingerprint": "{\"id\":\"bot-master\",\"name\":\"高手 · 战术师\",\"tagline\":\"观察习惯 · 混合博弈\",\"description\":\"用公开短期记录调整高低防、投打与诱招。确认命中或足够长的收招才释放必杀；对方爱防就逼近投打，上次被挡则混合跳入。\",\"rules\":[{\"label\":\"确认命中，必杀完成追击\",\"when\":{\"all\":[{\"field\":\"self.canCancel\",\"op\":\"eq\",\"value\":1},{\"field\":\"self.meter\",\"op\":\"gte\",\"value\":100},{\"field\":\"distance\",\"op\":\"lte\",\"value\":180}]},\"action\":\"special\"},{\"label\":\"抓长收招，保留过的必杀兑现\",\"when\":{\"all\":[{\"field\":\"self.meter\",\"op\":\"gte\",\"value\":100},{\"field\":\"opponent.recoveryRemaining\",\"op\":\"gte\",\"value\":0.43},{\"field\":\"opponent.grounded\",\"op\":\"eq\",\"value\":1},{\"field\":\"distance\",\"op\":\"lte\",\"value\":178}]},\"action\":\"special\"},{\"label\":\"确认命中，混合快速升龙收尾\",\"when\":{\"all\":[{\"field\":\"self.canCancel\",\"op\":\"eq\",\"value\":1},{\"field\":\"distance\",\"op\":\"lte\",\"value\":108},{\"field\":\"self.stamina\",\"op\":\"gte\",\"value\":28}]},\"action\":\"uppercut\",\"chance\":0.08,\"cooldown\":2},{\"label\":\"确认命中，重拳前踏完成连段\",\"when\":{\"field\":\"self.canCancel\",\"op\":\"eq\",\"value\":1},\"action\":\"heavy\"},{\"label\":\"空中目标可及，飞踢压落\",\"when\":{\"all\":[{\"field\":\"self.z\",\"op\":\"gt\",\"value\":20},{\"field\":\"distance\",\"op\":\"lte\",\"value\":138}]},\"action\":\"airkick\"},{\"label\":\"空中来袭，站防等待落点\",\"when\":{\"all\":[{\"field\":\"opponent.z\",\"op\":\"gt\",\"value\":25},{\"field\":\"distance\",\"op\":\"lte\",\"value\":175},{\"field\":\"self.stamina\",\"op\":\"gte\",\"value\":20},{\"any\":[{\"field\":\"opponent.action\",\"op\":\"eq\",\"value\":\"jump\"},{\"all\":[{\"field\":\"opponent.action\",\"op\":\"eq\",\"value\":\"airkick\"},{\"field\":\"opponent.phase\",\"op\":\"neq\",\"value\":\"recovery\"}]}]}]},\"action\":\"guard\"},{\"label\":\"必杀已经起手，站防守住三段\",\"when\":{\"all\":[{\"field\":\"opponent.action\",\"op\":\"eq\",\"value\":\"special\"},{\"field\":\"distance\",\"op\":\"lte\",\"value\":185},{\"any\":[{\"field\":\"opponent.phase\",\"op\":\"eq\",\"value\":\"windup\"},{\"field\":\"opponent.phase\",\"op\":\"eq\",\"value\":\"active\"}]}]},\"action\":\"guard\"},{\"label\":\"近身起投，后闪脱离\",\"when\":{\"all\":[{\"field\":\"opponent.action\",\"op\":\"eq\",\"value\":\"throw\"},{\"field\":\"opponent.phase\",\"op\":\"eq\",\"value\":\"windup\"},{\"field\":\"distance\",\"op\":\"lte\",\"value\":85}]},\"action\":\"dodge\"},{\"label\":\"低扫起手，蹲防应对\",\"when\":{\"all\":[{\"field\":\"opponent.action\",\"op\":\"eq\",\"value\":\"sweep\"},{\"field\":\"opponent.phase\",\"op\":\"eq\",\"value\":\"windup\"},{\"field\":\"distance\",\"op\":\"lte\",\"value\":134}]},\"action\":\"crouchGuard\"},{\"label\":\"看到重拳起手，站防应对\",\"when\":{\"all\":[{\"field\":\"opponent.action\",\"op\":\"eq\",\"value\":\"heavy\"},{\"field\":\"opponent.phase\",\"op\":\"eq\",\"value\":\"windup\"},{\"field\":\"distance\",\"op\":\"lte\",\"value\":132}]},\"action\":\"guard\"},{\"label\":\"读到踢击起手，站防迎击\",\"when\":{\"all\":[{\"field\":\"opponent.action\",\"op\":\"eq\",\"value\":\"kick\"},{\"field\":\"distance\",\"op\":\"lte\",\"value\":175},{\"field\":\"self.stamina\",\"op\":\"gte\",\"value\":22},{\"any\":[{\"field\":\"opponent.phase\",\"op\":\"eq\",\"value\":\"windup\"},{\"field\":\"opponent.phase\",\"op\":\"eq\",\"value\":\"active\"}]}]},\"action\":\"guard\"},{\"label\":\"已经预判地面进攻，保持防御覆盖起手\",\"when\":{\"all\":[{\"field\":\"self.action\",\"op\":\"eq\",\"value\":\"guard\"},{\"field\":\"self.lastActionAge\",\"op\":\"lt\",\"value\":0.5},{\"field\":\"opponent.phase\",\"op\":\"neq\",\"value\":\"recovery\"},{\"field\":\"distance\",\"op\":\"lte\",\"value\":180}]},\"action\":\"guard\"},{\"label\":\"近身防守明显，投技拆防\",\"when\":{\"all\":[{\"field\":\"distance\",\"op\":\"lte\",\"value\":72},{\"field\":\"opponent.grounded\",\"op\":\"eq\",\"value\":1},{\"field\":\"opponent.hurtRemaining\",\"op\":\"lte\",\"value\":0},{\"any\":[{\"field\":\"opponent.action\",\"op\":\"eq\",\"value\":\"guard\"},{\"field\":\"opponent.action\",\"op\":\"eq\",\"value\":\"crouchGuard\"},{\"field\":\"opponent.recentGuards\",\"op\":\"gte\",\"value\":2}]}]},\"action\":\"throw\",\"chance\":0.75,\"cooldown\":1.4},{\"label\":\"蹲防露出上段，重拳择中\",\"when\":{\"all\":[{\"field\":\"opponent.action\",\"op\":\"eq\",\"value\":\"crouchGuard\"},{\"field\":\"distance\",\"op\":\"lte\",\"value\":116}]},\"action\":\"heavy\"},{\"label\":\"对手收招，轻拳夺回主动\",\"when\":{\"all\":[{\"field\":\"opponent.recoveryRemaining\",\"op\":\"gte\",\"value\":0.18},{\"field\":\"distance\",\"op\":\"lte\",\"value\":108}]},\"action\":\"jab\"},{\"label\":\"对手长招落空，踢击惩罚\",\"when\":{\"all\":[{\"field\":\"opponent.recoveryRemaining\",\"op\":\"gte\",\"value\":0.36},{\"field\":\"distance\",\"op\":\"lte\",\"value\":163}]},\"action\":\"kick\"},{\"label\":\"站防露出下段，低扫破局\",\"when\":{\"all\":[{\"field\":\"opponent.action\",\"op\":\"eq\",\"value\":\"guard\"},{\"field\":\"distance\",\"op\":\"lte\",\"value\":122}]},\"action\":\"sweep\"},{\"label\":\"看到近身轻拳，下蹲使其落空\",\"when\":{\"all\":[{\"field\":\"opponent.action\",\"op\":\"eq\",\"value\":\"jab\"},{\"field\":\"distance\",\"op\":\"lte\",\"value\":112},{\"field\":\"opponent.phase\",\"op\":\"eq\",\"value\":\"windup\"}]},\"action\":\"duck\"},{\"label\":\"体力告急，后撤恢复\",\"when\":{\"field\":\"self.stamina\",\"op\":\"lt\",\"value\":18},\"action\":\"retreat\"},{\"label\":\"近期频繁地面踢击，预判站防再还击\",\"when\":{\"all\":[{\"field\":\"opponent.recentAttacks\",\"op\":\"gte\",\"value\":2},{\"field\":\"opponent.lastAttack\",\"op\":\"eq\",\"value\":\"kick\"},{\"field\":\"opponent.recentJumps\",\"op\":\"eq\",\"value\":0},{\"field\":\"distance\",\"op\":\"lte\",\"value\":175},{\"field\":\"distance\",\"op\":\"gt\",\"value\":112},{\"field\":\"self.stamina\",\"op\":\"gte\",\"value\":25}]},\"action\":\"guard\",\"chance\":0.35,\"cooldown\":1.2},{\"label\":\"近期爱防，进一步逼近投打距离\",\"when\":{\"all\":[{\"field\":\"opponent.recentGuards\",\"op\":\"gte\",\"value\":1},{\"field\":\"distance\",\"op\":\"gt\",\"value\":70},{\"field\":\"distance\",\"op\":\"lte\",\"value\":168},{\"field\":\"self.stamina\",\"op\":\"gt\",\"value\":28}]},\"action\":\"move\",\"chance\":0.9,\"cooldown\":0.1},{\"label\":\"上次攻击被挡，前跳换层进攻\",\"when\":{\"all\":[{\"field\":\"self.lastAttackResult\",\"op\":\"eq\",\"value\":\"blocked\"},{\"field\":\"distance\",\"op\":\"gt\",\"value\":135},{\"field\":\"distance\",\"op\":\"lte\",\"value\":210},{\"field\":\"self.stamina\",\"op\":\"gte\",\"value\":42}]},\"action\":\"jump\",\"chance\":0.3,\"cooldown\":3},{\"label\":\"近期只顾轻拳，在接近路线上提前截击\",\"when\":{\"all\":[{\"field\":\"opponent.recentAttacks\",\"op\":\"gte\",\"value\":3},{\"field\":\"opponent.lastAttack\",\"op\":\"eq\",\"value\":\"jab\"},{\"field\":\"opponent.recentLows\",\"op\":\"eq\",\"value\":0},{\"field\":\"distance\",\"op\":\"lte\",\"value\":112},{\"any\":[{\"field\":\"opponent.action\",\"op\":\"eq\",\"value\":\"move\"},{\"field\":\"opponent.phase\",\"op\":\"eq\",\"value\":\"idle\"}]}]},\"action\":\"jab\"},{\"label\":\"近期低段频繁，预判蹲防\",\"when\":{\"all\":[{\"field\":\"opponent.recentLows\",\"op\":\"gte\",\"value\":2},{\"field\":\"distance\",\"op\":\"lte\",\"value\":130}]},\"action\":\"crouchGuard\",\"chance\":0.12,\"cooldown\":1.5},{\"label\":\"近期常投，提前跳出近身\",\"when\":{\"all\":[{\"field\":\"opponent.recentThrows\",\"op\":\"gte\",\"value\":2},{\"field\":\"distance\",\"op\":\"lte\",\"value\":80},{\"field\":\"self.stamina\",\"op\":\"gte\",\"value\":32}]},\"action\":\"jump\",\"chance\":0.6,\"cooldown\":2.4},{\"label\":\"近期多次轻拳，混合下蹲预判\",\"when\":{\"all\":[{\"field\":\"opponent.recentAttacks\",\"op\":\"gte\",\"value\":3},{\"field\":\"opponent.lastAttack\",\"op\":\"eq\",\"value\":\"jab\"},{\"field\":\"distance\",\"op\":\"lte\",\"value\":108},{\"field\":\"opponent.phase\",\"op\":\"neq\",\"value\":\"recovery\"}]},\"action\":\"duck\",\"chance\":0.12,\"cooldown\":1.2},{\"label\":\"踢击远端提前出手，混合空挥风险\",\"when\":{\"all\":[{\"field\":\"distance\",\"op\":\"gt\",\"value\":163},{\"field\":\"distance\",\"op\":\"lte\",\"value\":175},{\"field\":\"self.stamina\",\"op\":\"gte\",\"value\":30},{\"field\":\"opponent.z\",\"op\":\"lte\",\"value\":18}]},\"action\":\"kick\",\"chance\":0.45,\"cooldown\":0.7},{\"label\":\"贴身轻拳，争取命中确认\",\"when\":{\"field\":\"distance\",\"op\":\"lte\",\"value\":100},\"action\":\"jab\"},{\"label\":\"远端踢击，截住接近路线\",\"when\":{\"field\":\"distance\",\"op\":\"lte\",\"value\":163},\"action\":\"kick\"},{\"label\":\"前进争取有效距离\",\"when\":null,\"action\":\"move\"}]}",
+  "strategy": {
+    "id": "bot-master",
+    "name": "高手 · 战术师",
+    "tagline": "观察习惯 · 混合博弈",
+    "description": "用公开短期记录调整高低防、投打与诱招。确认命中或足够长的收招才释放必杀；对方爱防就逼近投打，上次被挡则混合跳入。",
+    "rules": [
+      {
+        "label": "确认命中，必杀完成追击",
+        "when": {
+          "all": [
+            {
+              "field": "self.canCancel",
+              "op": "eq",
+              "value": 1
+            },
+            {
+              "field": "self.meter",
+              "op": "gte",
+              "value": 100
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 180
+            }
+          ]
+        },
+        "action": "special"
+      },
+      {
+        "label": "抓长收招，保留过的必杀兑现",
+        "when": {
+          "all": [
+            {
+              "field": "self.meter",
+              "op": "gte",
+              "value": 100
+            },
+            {
+              "field": "opponent.recoveryRemaining",
+              "op": "gte",
+              "value": 0.43
+            },
+            {
+              "field": "opponent.grounded",
+              "op": "eq",
+              "value": 1
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 178
+            }
+          ]
+        },
+        "action": "special"
+      },
+      {
+        "label": "确认命中，混合快速升龙收尾",
+        "when": {
+          "all": [
+            {
+              "field": "self.canCancel",
+              "op": "eq",
+              "value": 1
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 108
+            },
+            {
+              "field": "self.stamina",
+              "op": "gte",
+              "value": 28
+            }
+          ]
+        },
+        "action": "uppercut",
+        "chance": 0.08,
+        "cooldown": 2
+      },
+      {
+        "label": "确认命中，重拳前踏完成连段",
+        "when": {
+          "field": "self.canCancel",
+          "op": "eq",
+          "value": 1
+        },
+        "action": "heavy"
+      },
+      {
+        "label": "空中目标可及，飞踢压落",
+        "when": {
+          "all": [
+            {
+              "field": "self.z",
+              "op": "gt",
+              "value": 20
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 138
+            }
+          ]
+        },
+        "action": "airkick"
+      },
+      {
+        "label": "空中来袭，站防等待落点",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.z",
+              "op": "gt",
+              "value": 25
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 175
+            },
+            {
+              "field": "self.stamina",
+              "op": "gte",
+              "value": 20
+            },
+            {
+              "any": [
+                {
+                  "field": "opponent.action",
+                  "op": "eq",
+                  "value": "jump"
+                },
+                {
+                  "all": [
+                    {
+                      "field": "opponent.action",
+                      "op": "eq",
+                      "value": "airkick"
+                    },
+                    {
+                      "field": "opponent.phase",
+                      "op": "neq",
+                      "value": "recovery"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "action": "guard"
+      },
+      {
+        "label": "必杀已经起手，站防守住三段",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.action",
+              "op": "eq",
+              "value": "special"
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 185
+            },
+            {
+              "any": [
+                {
+                  "field": "opponent.phase",
+                  "op": "eq",
+                  "value": "windup"
+                },
+                {
+                  "field": "opponent.phase",
+                  "op": "eq",
+                  "value": "active"
+                }
+              ]
+            }
+          ]
+        },
+        "action": "guard"
+      },
+      {
+        "label": "近身起投，后闪脱离",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.action",
+              "op": "eq",
+              "value": "throw"
+            },
+            {
+              "field": "opponent.phase",
+              "op": "eq",
+              "value": "windup"
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 85
+            }
+          ]
+        },
+        "action": "dodge"
+      },
+      {
+        "label": "低扫起手，蹲防应对",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.action",
+              "op": "eq",
+              "value": "sweep"
+            },
+            {
+              "field": "opponent.phase",
+              "op": "eq",
+              "value": "windup"
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 134
+            }
+          ]
+        },
+        "action": "crouchGuard"
+      },
+      {
+        "label": "看到重拳起手，站防应对",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.action",
+              "op": "eq",
+              "value": "heavy"
+            },
+            {
+              "field": "opponent.phase",
+              "op": "eq",
+              "value": "windup"
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 132
+            }
+          ]
+        },
+        "action": "guard"
+      },
+      {
+        "label": "读到踢击起手，站防迎击",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.action",
+              "op": "eq",
+              "value": "kick"
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 175
+            },
+            {
+              "field": "self.stamina",
+              "op": "gte",
+              "value": 22
+            },
+            {
+              "any": [
+                {
+                  "field": "opponent.phase",
+                  "op": "eq",
+                  "value": "windup"
+                },
+                {
+                  "field": "opponent.phase",
+                  "op": "eq",
+                  "value": "active"
+                }
+              ]
+            }
+          ]
+        },
+        "action": "guard"
+      },
+      {
+        "label": "已经预判地面进攻，保持防御覆盖起手",
+        "when": {
+          "all": [
+            {
+              "field": "self.action",
+              "op": "eq",
+              "value": "guard"
+            },
+            {
+              "field": "self.lastActionAge",
+              "op": "lt",
+              "value": 0.5
+            },
+            {
+              "field": "opponent.phase",
+              "op": "neq",
+              "value": "recovery"
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 180
+            }
+          ]
+        },
+        "action": "guard"
+      },
+      {
+        "label": "近身防守明显，投技拆防",
+        "when": {
+          "all": [
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 72
+            },
+            {
+              "field": "opponent.grounded",
+              "op": "eq",
+              "value": 1
+            },
+            {
+              "field": "opponent.hurtRemaining",
+              "op": "lte",
+              "value": 0
+            },
+            {
+              "any": [
+                {
+                  "field": "opponent.action",
+                  "op": "eq",
+                  "value": "guard"
+                },
+                {
+                  "field": "opponent.action",
+                  "op": "eq",
+                  "value": "crouchGuard"
+                },
+                {
+                  "field": "opponent.recentGuards",
+                  "op": "gte",
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        },
+        "action": "throw",
+        "chance": 0.75,
+        "cooldown": 1.4
+      },
+      {
+        "label": "蹲防露出上段，重拳择中",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.action",
+              "op": "eq",
+              "value": "crouchGuard"
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 116
+            }
+          ]
+        },
+        "action": "heavy"
+      },
+      {
+        "label": "对手收招，轻拳夺回主动",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.recoveryRemaining",
+              "op": "gte",
+              "value": 0.18
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 108
+            }
+          ]
+        },
+        "action": "jab"
+      },
+      {
+        "label": "对手长招落空，踢击惩罚",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.recoveryRemaining",
+              "op": "gte",
+              "value": 0.36
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 163
+            }
+          ]
+        },
+        "action": "kick"
+      },
+      {
+        "label": "站防露出下段，低扫破局",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.action",
+              "op": "eq",
+              "value": "guard"
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 122
+            }
+          ]
+        },
+        "action": "sweep"
+      },
+      {
+        "label": "看到近身轻拳，下蹲使其落空",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.action",
+              "op": "eq",
+              "value": "jab"
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 112
+            },
+            {
+              "field": "opponent.phase",
+              "op": "eq",
+              "value": "windup"
+            }
+          ]
+        },
+        "action": "duck"
+      },
+      {
+        "label": "体力告急，后撤恢复",
+        "when": {
+          "field": "self.stamina",
+          "op": "lt",
+          "value": 18
+        },
+        "action": "retreat"
+      },
+      {
+        "label": "近期频繁地面踢击，预判站防再还击",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.recentAttacks",
+              "op": "gte",
+              "value": 2
+            },
+            {
+              "field": "opponent.lastAttack",
+              "op": "eq",
+              "value": "kick"
+            },
+            {
+              "field": "opponent.recentJumps",
+              "op": "eq",
+              "value": 0
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 175
+            },
+            {
+              "field": "distance",
+              "op": "gt",
+              "value": 112
+            },
+            {
+              "field": "self.stamina",
+              "op": "gte",
+              "value": 25
+            }
+          ]
+        },
+        "action": "guard",
+        "chance": 0.35,
+        "cooldown": 1.2
+      },
+      {
+        "label": "近期爱防，进一步逼近投打距离",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.recentGuards",
+              "op": "gte",
+              "value": 1
+            },
+            {
+              "field": "distance",
+              "op": "gt",
+              "value": 70
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 168
+            },
+            {
+              "field": "self.stamina",
+              "op": "gt",
+              "value": 28
+            }
+          ]
+        },
+        "action": "move",
+        "chance": 0.9,
+        "cooldown": 0.1
+      },
+      {
+        "label": "上次攻击被挡，前跳换层进攻",
+        "when": {
+          "all": [
+            {
+              "field": "self.lastAttackResult",
+              "op": "eq",
+              "value": "blocked"
+            },
+            {
+              "field": "distance",
+              "op": "gt",
+              "value": 135
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 210
+            },
+            {
+              "field": "self.stamina",
+              "op": "gte",
+              "value": 42
+            }
+          ]
+        },
+        "action": "jump",
+        "chance": 0.3,
+        "cooldown": 3
+      },
+      {
+        "label": "近期只顾轻拳，在接近路线上提前截击",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.recentAttacks",
+              "op": "gte",
+              "value": 3
+            },
+            {
+              "field": "opponent.lastAttack",
+              "op": "eq",
+              "value": "jab"
+            },
+            {
+              "field": "opponent.recentLows",
+              "op": "eq",
+              "value": 0
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 112
+            },
+            {
+              "any": [
+                {
+                  "field": "opponent.action",
+                  "op": "eq",
+                  "value": "move"
+                },
+                {
+                  "field": "opponent.phase",
+                  "op": "eq",
+                  "value": "idle"
+                }
+              ]
+            }
+          ]
+        },
+        "action": "jab"
+      },
+      {
+        "label": "近期低段频繁，预判蹲防",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.recentLows",
+              "op": "gte",
+              "value": 2
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 130
+            }
+          ]
+        },
+        "action": "crouchGuard",
+        "chance": 0.12,
+        "cooldown": 1.5
+      },
+      {
+        "label": "近期常投，提前跳出近身",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.recentThrows",
+              "op": "gte",
+              "value": 2
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 80
+            },
+            {
+              "field": "self.stamina",
+              "op": "gte",
+              "value": 32
+            }
+          ]
+        },
+        "action": "jump",
+        "chance": 0.6,
+        "cooldown": 2.4
+      },
+      {
+        "label": "近期多次轻拳，混合下蹲预判",
+        "when": {
+          "all": [
+            {
+              "field": "opponent.recentAttacks",
+              "op": "gte",
+              "value": 3
+            },
+            {
+              "field": "opponent.lastAttack",
+              "op": "eq",
+              "value": "jab"
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 108
+            },
+            {
+              "field": "opponent.phase",
+              "op": "neq",
+              "value": "recovery"
+            }
+          ]
+        },
+        "action": "duck",
+        "chance": 0.12,
+        "cooldown": 1.2
+      },
+      {
+        "label": "踢击远端提前出手，混合空挥风险",
+        "when": {
+          "all": [
+            {
+              "field": "distance",
+              "op": "gt",
+              "value": 163
+            },
+            {
+              "field": "distance",
+              "op": "lte",
+              "value": 175
+            },
+            {
+              "field": "self.stamina",
+              "op": "gte",
+              "value": 30
+            },
+            {
+              "field": "opponent.z",
+              "op": "lte",
+              "value": 18
+            }
+          ]
+        },
+        "action": "kick",
+        "chance": 0.45,
+        "cooldown": 0.7
+      },
+      {
+        "label": "贴身轻拳，争取命中确认",
+        "when": {
+          "field": "distance",
+          "op": "lte",
+          "value": 100
+        },
+        "action": "jab"
+      },
+      {
+        "label": "远端踢击，截住接近路线",
+        "when": {
+          "field": "distance",
+          "op": "lte",
+          "value": 163
+        },
+        "action": "kick"
+      },
+      {
+        "label": "前进争取有效距离",
+        "when": null,
+        "action": "move"
+      }
+    ]
+  },
+  "mechanics": {
+    "step": 0.016666666666666666,
+    "reactionDelay": 0.1,
+    "historyWindow": 4,
+    "actions": {
+      "idle": {
+        "label": "观察",
+        "windup": 0,
+        "active": 0.1,
+        "recovery": 0,
+        "range": 0,
+        "damage": 0,
+        "cost": 0
+      },
+      "move": {
+        "label": "前进",
+        "windup": 0,
+        "active": 0.1,
+        "recovery": 0,
+        "range": 0,
+        "damage": 0,
+        "cost": 0,
+        "speed": 175
+      },
+      "retreat": {
+        "label": "后撤",
+        "windup": 0,
+        "active": 0.1,
+        "recovery": 0,
+        "range": 0,
+        "damage": 0,
+        "cost": 0,
+        "speed": 125
+      },
+      "strafe": {
+        "label": "后撤步",
+        "windup": 0,
+        "active": 0.1,
+        "recovery": 0,
+        "range": 0,
+        "damage": 0,
+        "cost": 0,
+        "speed": 125
+      },
+      "jab": {
+        "label": "轻拳",
+        "windup": 0.12,
+        "active": 0.1,
+        "recovery": 0.32,
+        "range": 108,
+        "damage": 4,
+        "cost": 5,
+        "height": "high",
+        "hitstun": 0.45,
+        "push": 85,
+        "hitstop": 3,
+        "cancel": true
+      },
+      "heavy": {
+        "label": "重拳",
+        "windup": 0.32,
+        "active": 0.12,
+        "recovery": 0.45,
+        "range": 122,
+        "damage": 12,
+        "cost": 14,
+        "height": "overhead",
+        "hitstun": 0.48,
+        "push": 180,
+        "hitstop": 5
+      },
+      "kick": {
+        "label": "踢击",
+        "windup": 0.28,
+        "active": 0.1,
+        "recovery": 0.48,
+        "range": 164,
+        "damage": 6,
+        "cost": 11,
+        "height": "mid",
+        "hitstun": 0.4,
+        "push": 100,
+        "hitstop": 4,
+        "cancel": true
+      },
+      "sweep": {
+        "label": "扫堂腿",
+        "windup": 0.23,
+        "active": 0.12,
+        "recovery": 0.36,
+        "range": 130,
+        "damage": 5,
+        "cost": 10,
+        "height": "low",
+        "hitstun": 0.3,
+        "push": 190,
+        "hitstop": 4,
+        "knockdown": 0.75
+      },
+      "dash": {
+        "label": "突进拳",
+        "windup": 0.18,
+        "active": 0.12,
+        "recovery": 0.34,
+        "range": 126,
+        "damage": 7,
+        "cost": 14,
+        "height": "mid",
+        "hitstun": 0.4,
+        "push": 180,
+        "hitstop": 4
+      },
+      "guard": {
+        "label": "站防",
+        "windup": 0.05,
+        "active": 0.55,
+        "recovery": 0.05,
+        "range": 0,
+        "damage": 0,
+        "cost": 0
+      },
+      "crouchGuard": {
+        "label": "蹲防",
+        "windup": 0.05,
+        "active": 0.55,
+        "recovery": 0.05,
+        "range": 0,
+        "damage": 0,
+        "cost": 0
+      },
+      "throw": {
+        "label": "近身投",
+        "windup": 0.18,
+        "active": 0.1,
+        "recovery": 0.72,
+        "range": 76,
+        "damage": 12,
+        "cost": 18,
+        "height": "throw",
+        "hitstun": 0.45,
+        "push": 180,
+        "knockdown": 0.85,
+        "hitstop": 6
+      },
+      "duck": {
+        "label": "下蹲",
+        "windup": 0.04,
+        "active": 0.28,
+        "recovery": 0.08,
+        "range": 0,
+        "damage": 0,
+        "cost": 1
+      },
+      "dodge": {
+        "label": "闪避步",
+        "windup": 0.03,
+        "active": 0.18,
+        "recovery": 0.25,
+        "range": 0,
+        "damage": 0,
+        "cost": 12
+      },
+      "jump": {
+        "label": "前跳",
+        "windup": 0.05,
+        "active": 0.54,
+        "recovery": 0.12,
+        "range": 0,
+        "damage": 0,
+        "cost": 12
+      },
+      "airkick": {
+        "label": "飞踢",
+        "windup": 0.1,
+        "active": 0.2,
+        "recovery": 0.26,
+        "range": 146,
+        "damage": 8,
+        "cost": 9,
+        "height": "air",
+        "hitstun": 0.42,
+        "push": 180,
+        "hitstop": 5
+      },
+      "uppercut": {
+        "label": "升龙拳",
+        "windup": 0.12,
+        "active": 0.24,
+        "recovery": 0.4,
+        "range": 116,
+        "damage": 10,
+        "cost": 17,
+        "height": "antiAir",
+        "hitstun": 0.5,
+        "push": 210,
+        "launch": 360,
+        "knockdown": 0.8,
+        "hitstop": 6
+      },
+      "special": {
+        "label": "超必杀",
+        "windup": 0.28,
+        "active": 0.62,
+        "recovery": 0.65,
+        "range": 185,
+        "damage": 36,
+        "cost": 0,
+        "height": "special",
+        "hitstun": 0.4,
+        "push": 50,
+        "hitstop": 5,
+        "hits": [
+          {
+            "at": 0.28,
+            "damage": 8
+          },
+          {
+            "at": 0.53,
+            "damage": 10
+          },
+          {
+            "at": 0.78,
+            "damage": 18,
+            "push": 420,
+            "launch": 450,
+            "knockdown": 1.2,
+            "hitstop": 10
+          }
+        ]
+      }
+    }
+  },
+  "generatedAt": "2026-12-20T03:24:13.390Z",
+  "seedRange": {
+    "first": 10001,
+    "last": 11000
+  },
+  "selfPlay": {
+    "games": 1000,
+    "wins": 497,
+    "draws": 3,
+    "losses": 500,
+    "knockouts": 1000,
+    "doubleKnockouts": 3,
+    "timeouts": 0,
+    "damageDealt": 221104.6,
+    "damageTaken": 222057.9,
+    "attackAttempts": 29344,
+    "connectedAttacks": 24815,
+    "successfulDefenses": 2411,
+    "defenseResponses": 3603,
+    "defenseResponseDamage": 54259.1,
+    "counterHits": 1970,
+    "punishes": 2679,
+    "actions": {
+      "move": 43550,
+      "kick": 14681,
+      "guard": 4011,
+      "jab": 7641,
+      "special": 2592,
+      "heavy": 3230,
+      "retreat": 14915,
+      "crouchGuard": 311,
+      "duck": 205,
+      "sweep": 521,
+      "throw": 438,
+      "jump": 116,
+      "airkick": 138,
+      "idle": 51,
+      "uppercut": 103,
+      "dodge": 32
+    },
+    "score": 49.85,
+    "decisiveWinRate": 49.8495,
+    "meanDamageDealt": 221.1046,
+    "meanDamageTaken": 222.0579,
+    "meanTime": 35.8192,
+    "medianTime": 35.725,
+    "uniqueOpenings": 611,
+    "uniqueActionSequences": 1000,
+    "synchronizedActionFramePercent": 17.6332,
+    "effectiveContactRate": 84.5658,
+    "independentGames": 1000,
+    "decisiveWinRate95PercentWilson": [
+      46.7525,
+      52.9478
+    ],
+    "secondSide": {
+      "games": 1000,
+      "wins": 500,
+      "draws": 3,
+      "losses": 497,
+      "knockouts": 1000,
+      "doubleKnockouts": 3,
+      "timeouts": 0,
+      "damageDealt": 222057.9,
+      "damageTaken": 221104.6,
+      "attackAttempts": 29240,
+      "connectedAttacks": 24745,
+      "successfulDefenses": 2473,
+      "defenseResponses": 3690,
+      "defenseResponseDamage": 55710.4,
+      "counterHits": 2014,
+      "punishes": 2744,
+      "actions": {
+        "move": 43578,
+        "kick": 14666,
+        "guard": 4144,
+        "heavy": 3226,
+        "retreat": 14803,
+        "jab": 7580,
+        "special": 2603,
+        "throw": 409,
+        "sweep": 476,
+        "jump": 135,
+        "airkick": 164,
+        "idle": 63,
+        "duck": 203,
+        "uppercut": 116,
+        "crouchGuard": 345,
+        "dodge": 22
+      },
+      "score": 50.15,
+      "decisiveWinRate": 50.1505,
+      "meanDamageDealt": 222.0579,
+      "meanDamageTaken": 221.1046,
+      "meanTime": 35.8192,
+      "medianTime": 35.725,
+      "uniqueOpenings": 609,
+      "uniqueActionSequences": 1000,
+      "synchronizedActionFramePercent": 17.6332,
+      "effectiveContactRate": 84.6272
+    }
+  },
+  "mirrorCheck": {
+    "pairedGames": 1000,
+    "mismatches": 0,
+    "examples": [],
+    "includedInIndependentWinRate": false
+  },
+  "strength": [
+    {
+      "opponentId": "bot-rookie",
+      "opponentName": "初阶 · 陪练机",
+      "independentSeeds": 40,
+      "seedRange": {
+        "first": 11001,
+        "last": 11040
+      },
+      "firstSide": {
+        "games": 40,
+        "wins": 40,
+        "draws": 0,
+        "losses": 0,
+        "knockouts": 40,
+        "doubleKnockouts": 0,
+        "timeouts": 0,
+        "damageDealt": 9600,
+        "damageTaken": 3086.4,
+        "attackAttempts": 1228,
+        "connectedAttacks": 1096,
+        "successfulDefenses": 0,
+        "defenseResponses": 0,
+        "defenseResponseDamage": 0,
+        "counterHits": 254,
+        "punishes": 8,
+        "actions": {
+          "move": 678,
+          "kick": 428,
+          "heavy": 206,
+          "jab": 478,
+          "uppercut": 13,
+          "retreat": 1582,
+          "special": 103,
+          "duck": 6
+        },
+        "score": 100,
+        "decisiveWinRate": 100,
+        "meanDamageDealt": 240,
+        "meanDamageTaken": 77.16,
+        "meanTime": 30.1625,
+        "medianTime": 30.8,
+        "uniqueOpenings": 5,
+        "uniqueActionSequences": 9,
+        "synchronizedActionFramePercent": 7.7274,
+        "effectiveContactRate": 89.2508
+      },
+      "exchangedSide": {
+        "games": 40,
+        "wins": 40,
+        "draws": 0,
+        "losses": 0,
+        "knockouts": 40,
+        "doubleKnockouts": 0,
+        "timeouts": 0,
+        "damageDealt": 9600,
+        "damageTaken": 3086.4,
+        "attackAttempts": 1228,
+        "connectedAttacks": 1096,
+        "successfulDefenses": 0,
+        "defenseResponses": 0,
+        "defenseResponseDamage": 0,
+        "counterHits": 254,
+        "punishes": 8,
+        "actions": {
+          "move": 678,
+          "kick": 428,
+          "heavy": 206,
+          "jab": 478,
+          "uppercut": 13,
+          "retreat": 1582,
+          "special": 103,
+          "duck": 6
+        },
+        "score": 100,
+        "decisiveWinRate": 100,
+        "meanDamageDealt": 240,
+        "meanDamageTaken": 77.16,
+        "meanTime": 30.1625,
+        "medianTime": 30.8,
+        "uniqueOpenings": 5,
+        "uniqueActionSequences": 9,
+        "synchronizedActionFramePercent": 7.7274,
+        "effectiveContactRate": 89.2508
+      },
+      "mirrorMismatches": 0
+    },
+    {
+      "opponentId": "bot-veteran",
+      "opponentName": "进阶 · 斗士",
+      "independentSeeds": 40,
+      "seedRange": {
+        "first": 11001,
+        "last": 11040
+      },
+      "firstSide": {
+        "games": 40,
+        "wins": 36,
+        "draws": 0,
+        "losses": 4,
+        "knockouts": 40,
+        "doubleKnockouts": 0,
+        "timeouts": 0,
+        "damageDealt": 9380,
+        "damageTaken": 7954.8,
+        "attackAttempts": 1051,
+        "connectedAttacks": 901,
+        "successfulDefenses": 92,
+        "defenseResponses": 61,
+        "defenseResponseDamage": 1003.8,
+        "counterHits": 248,
+        "punishes": 73,
+        "actions": {
+          "move": 912,
+          "kick": 402,
+          "heavy": 173,
+          "jab": 356,
+          "guard": 100,
+          "uppercut": 6,
+          "retreat": 1002,
+          "special": 114,
+          "duck": 2
+        },
+        "score": 90,
+        "decisiveWinRate": 90,
+        "meanDamageDealt": 234.5,
+        "meanDamageTaken": 198.87,
+        "meanTime": 31.595,
+        "medianTime": 33.7,
+        "uniqueOpenings": 5,
+        "uniqueActionSequences": 12,
+        "synchronizedActionFramePercent": 9.7284,
+        "effectiveContactRate": 85.7279
+      },
+      "exchangedSide": {
+        "games": 40,
+        "wins": 36,
+        "draws": 0,
+        "losses": 4,
+        "knockouts": 40,
+        "doubleKnockouts": 0,
+        "timeouts": 0,
+        "damageDealt": 9380,
+        "damageTaken": 7954.8,
+        "attackAttempts": 1051,
+        "connectedAttacks": 901,
+        "successfulDefenses": 92,
+        "defenseResponses": 61,
+        "defenseResponseDamage": 1003.8,
+        "counterHits": 248,
+        "punishes": 73,
+        "actions": {
+          "move": 912,
+          "kick": 402,
+          "heavy": 173,
+          "jab": 356,
+          "guard": 100,
+          "uppercut": 6,
+          "retreat": 1002,
+          "special": 114,
+          "duck": 2
+        },
+        "score": 90,
+        "decisiveWinRate": 90,
+        "meanDamageDealt": 234.5,
+        "meanDamageTaken": 198.87,
+        "meanTime": 31.595,
+        "medianTime": 33.7,
+        "uniqueOpenings": 5,
+        "uniqueActionSequences": 12,
+        "synchronizedActionFramePercent": 9.7284,
+        "effectiveContactRate": 85.7279
+      },
+      "mirrorMismatches": 0
+    },
+    {
+      "opponentId": "aggressive",
+      "opponentName": "强攻流",
+      "independentSeeds": 40,
+      "seedRange": {
+        "first": 11001,
+        "last": 11040
+      },
+      "firstSide": {
+        "games": 40,
+        "wins": 40,
+        "draws": 0,
+        "losses": 0,
+        "knockouts": 40,
+        "doubleKnockouts": 0,
+        "timeouts": 0,
+        "damageDealt": 9600,
+        "damageTaken": 8556.6,
+        "attackAttempts": 1155,
+        "connectedAttacks": 1041,
+        "successfulDefenses": 55,
+        "defenseResponses": 0,
+        "defenseResponseDamage": 0,
+        "counterHits": 139,
+        "punishes": 51,
+        "actions": {
+          "move": 639,
+          "kick": 253,
+          "heavy": 247,
+          "jab": 527,
+          "retreat": 799,
+          "special": 120,
+          "guard": 56,
+          "duck": 34,
+          "uppercut": 8
+        },
+        "score": 100,
+        "decisiveWinRate": 100,
+        "meanDamageDealt": 240,
+        "meanDamageTaken": 213.915,
+        "meanTime": 31.5013,
+        "medianTime": 30.95,
+        "uniqueOpenings": 4,
+        "uniqueActionSequences": 5,
+        "synchronizedActionFramePercent": 5.0278,
+        "effectiveContactRate": 90.1299
+      },
+      "exchangedSide": {
+        "games": 40,
+        "wins": 40,
+        "draws": 0,
+        "losses": 0,
+        "knockouts": 40,
+        "doubleKnockouts": 0,
+        "timeouts": 0,
+        "damageDealt": 9600,
+        "damageTaken": 8556.6,
+        "attackAttempts": 1155,
+        "connectedAttacks": 1041,
+        "successfulDefenses": 55,
+        "defenseResponses": 0,
+        "defenseResponseDamage": 0,
+        "counterHits": 139,
+        "punishes": 51,
+        "actions": {
+          "move": 639,
+          "kick": 253,
+          "heavy": 247,
+          "jab": 527,
+          "retreat": 799,
+          "special": 120,
+          "guard": 56,
+          "duck": 34,
+          "uppercut": 8
+        },
+        "score": 100,
+        "decisiveWinRate": 100,
+        "meanDamageDealt": 240,
+        "meanDamageTaken": 213.915,
+        "meanTime": 31.5013,
+        "medianTime": 30.95,
+        "uniqueOpenings": 4,
+        "uniqueActionSequences": 5,
+        "synchronizedActionFramePercent": 5.0278,
+        "effectiveContactRate": 90.1299
+      },
+      "mirrorMismatches": 0
+    },
+    {
+      "opponentId": "counter",
+      "opponentName": "反击流",
+      "independentSeeds": 40,
+      "seedRange": {
+        "first": 11001,
+        "last": 11040
+      },
+      "firstSide": {
+        "games": 40,
+        "wins": 40,
+        "draws": 0,
+        "losses": 0,
+        "knockouts": 40,
+        "doubleKnockouts": 0,
+        "timeouts": 0,
+        "damageDealt": 9600,
+        "damageTaken": 5257.9,
+        "attackAttempts": 1148,
+        "connectedAttacks": 971,
+        "successfulDefenses": 149,
+        "defenseResponses": 189,
+        "defenseResponseDamage": 2171.4,
+        "counterHits": 117,
+        "punishes": 220,
+        "actions": {
+          "move": 1892,
+          "kick": 852,
+          "guard": 242,
+          "heavy": 142,
+          "crouchGuard": 67,
+          "special": 113,
+          "retreat": 1616,
+          "jab": 40,
+          "uppercut": 1
+        },
+        "score": 100,
+        "decisiveWinRate": 100,
+        "meanDamageDealt": 240,
+        "meanDamageTaken": 131.4475,
+        "meanTime": 36.2087,
+        "medianTime": 36.1,
+        "uniqueOpenings": 24,
+        "uniqueActionSequences": 40,
+        "synchronizedActionFramePercent": 17.4484,
+        "effectiveContactRate": 84.5819
+      },
+      "exchangedSide": {
+        "games": 40,
+        "wins": 40,
+        "draws": 0,
+        "losses": 0,
+        "knockouts": 40,
+        "doubleKnockouts": 0,
+        "timeouts": 0,
+        "damageDealt": 9600,
+        "damageTaken": 5257.9,
+        "attackAttempts": 1148,
+        "connectedAttacks": 971,
+        "successfulDefenses": 149,
+        "defenseResponses": 189,
+        "defenseResponseDamage": 2171.4,
+        "counterHits": 117,
+        "punishes": 220,
+        "actions": {
+          "move": 1892,
+          "kick": 852,
+          "guard": 242,
+          "heavy": 142,
+          "crouchGuard": 67,
+          "special": 113,
+          "retreat": 1616,
+          "jab": 40,
+          "uppercut": 1
+        },
+        "score": 100,
+        "decisiveWinRate": 100,
+        "meanDamageDealt": 240,
+        "meanDamageTaken": 131.4475,
+        "meanTime": 36.2087,
+        "medianTime": 36.1,
+        "uniqueOpenings": 24,
+        "uniqueActionSequences": 40,
+        "synchronizedActionFramePercent": 17.4484,
+        "effectiveContactRate": 84.5819
+      },
+      "mirrorMismatches": 0
+    },
+    {
+      "opponentId": "zoning",
+      "opponentName": "空战流",
+      "independentSeeds": 40,
+      "seedRange": {
+        "first": 11001,
+        "last": 11040
+      },
+      "firstSide": {
+        "games": 40,
+        "wins": 39,
+        "draws": 0,
+        "losses": 1,
+        "knockouts": 40,
+        "doubleKnockouts": 0,
+        "timeouts": 0,
+        "damageDealt": 9599.2,
+        "damageTaken": 6649.8,
+        "attackAttempts": 1256,
+        "connectedAttacks": 985,
+        "successfulDefenses": 121,
+        "defenseResponses": 152,
+        "defenseResponseDamage": 1118.4,
+        "counterHits": 86,
+        "punishes": 171,
+        "actions": {
+          "move": 970,
+          "guard": 162,
+          "jab": 469,
+          "heavy": 214,
+          "duck": 34,
+          "kick": 440,
+          "special": 122,
+          "retreat": 1375,
+          "uppercut": 11
+        },
+        "score": 97.5,
+        "decisiveWinRate": 97.5,
+        "meanDamageDealt": 239.98,
+        "meanDamageTaken": 166.245,
+        "meanTime": 35.5308,
+        "medianTime": 34.15,
+        "uniqueOpenings": 4,
+        "uniqueActionSequences": 15,
+        "synchronizedActionFramePercent": 3.8235,
+        "effectiveContactRate": 78.4236
+      },
+      "exchangedSide": {
+        "games": 40,
+        "wins": 39,
+        "draws": 0,
+        "losses": 1,
+        "knockouts": 40,
+        "doubleKnockouts": 0,
+        "timeouts": 0,
+        "damageDealt": 9599.2,
+        "damageTaken": 6649.8,
+        "attackAttempts": 1256,
+        "connectedAttacks": 985,
+        "successfulDefenses": 121,
+        "defenseResponses": 152,
+        "defenseResponseDamage": 1118.4,
+        "counterHits": 86,
+        "punishes": 171,
+        "actions": {
+          "move": 970,
+          "guard": 162,
+          "jab": 469,
+          "heavy": 214,
+          "duck": 34,
+          "kick": 440,
+          "special": 122,
+          "retreat": 1375,
+          "uppercut": 11
+        },
+        "score": 97.5,
+        "decisiveWinRate": 97.5,
+        "meanDamageDealt": 239.98,
+        "meanDamageTaken": 166.245,
+        "meanTime": 35.5308,
+        "medianTime": 34.15,
+        "uniqueOpenings": 4,
+        "uniqueActionSequences": 15,
+        "synchronizedActionFramePercent": 3.8235,
+        "effectiveContactRate": 78.4236
+      },
+      "mirrorMismatches": 0
+    }
+  ],
+  "rules": [
+    {
+      "index": 0,
+      "label": "确认命中，必杀完成追击",
+      "action": "special",
+      "selections": 3266
+    },
+    {
+      "index": 1,
+      "label": "抓长收招，保留过的必杀兑现",
+      "action": "special",
+      "selections": 1929
+    },
+    {
+      "index": 2,
+      "label": "确认命中，混合快速升龙收尾",
+      "action": "uppercut",
+      "selections": 219
+    },
+    {
+      "index": 3,
+      "label": "确认命中，重拳前踏完成连段",
+      "action": "heavy",
+      "selections": 6456
+    },
+    {
+      "index": 4,
+      "label": "空中目标可及，飞踢压落",
+      "action": "airkick",
+      "selections": 302
+    },
+    {
+      "index": 5,
+      "label": "空中来袭，站防等待落点",
+      "action": "guard",
+      "selections": 307
+    },
+    {
+      "index": 6,
+      "label": "必杀已经起手，站防守住三段",
+      "action": "guard",
+      "selections": 3
+    },
+    {
+      "index": 7,
+      "label": "近身起投，后闪脱离",
+      "action": "dodge",
+      "selections": 54
+    },
+    {
+      "index": 8,
+      "label": "低扫起手，蹲防应对",
+      "action": "crouchGuard",
+      "selections": 656
+    },
+    {
+      "index": 9,
+      "label": "看到重拳起手，站防应对",
+      "action": "guard",
+      "selections": 2
+    },
+    {
+      "index": 10,
+      "label": "读到踢击起手，站防迎击",
+      "action": "guard",
+      "selections": 5970
+    },
+    {
+      "index": 11,
+      "label": "已经预判地面进攻，保持防御覆盖起手",
+      "action": "guard",
+      "selections": 7622
+    },
+    {
+      "index": 12,
+      "label": "近身防守明显，投技拆防",
+      "action": "throw",
+      "selections": 847,
+      "observedHistoryExample": {
+        "seed": 10001,
+        "time": 22.5,
+        "observation": {
+          "distance": 62.69330000000002,
+          "self.hp": 101.4,
+          "self.stamina": 34.86666666666696,
+          "self.meter": 66.41000000000008,
+          "self.z": 0,
+          "self.combo": 0,
+          "self.canCancel": 0,
+          "self.grounded": 1,
+          "self.action": "guard",
+          "self.phase": "active",
+          "self.hpLead": -24,
+          "self.lastAction": "guard",
+          "self.lastActionAge": 0.3000000000000007,
+          "self.lastAttack": "kick",
+          "self.lastAttackAge": 3.1999999999999993,
+          "self.lastAttackResult": "blocked",
+          "self.lastAttackResultAge": 2.916666666666668,
+          "self.attackStreak": 2,
+          "opponent.hp": 125.4,
+          "opponent.stamina": 28.6666666666667,
+          "opponent.meter": 10.83000000000002,
+          "opponent.z": 0,
+          "opponent.grounded": 1,
+          "opponent.action": "kick",
+          "opponent.phase": "recovery",
+          "opponent.actionAge": 0.39999999999999997,
+          "opponent.hurtRemaining": 0,
+          "opponent.knockdownRemaining": 0,
+          "opponent.recoveryRemaining": 0.46,
+          "opponent.recentJumps": 0,
+          "opponent.recentGuards": 2,
+          "opponent.recentLows": 0,
+          "opponent.recentThrows": 0,
+          "opponent.recentWhiffs": 0,
+          "opponent.recentAttacks": 2,
+          "opponent.lastAttack": "kick",
+          "opponent.lastAttackAge": 0.5,
+          "time": 22.5,
+          "edgeDistance": 179.63850000000002,
+          "observationDelay": 0.10000000000000142
+        }
+      }
+    },
+    {
+      "index": 13,
+      "label": "蹲防露出上段，重拳择中",
+      "action": "heavy",
+      "selections": 0
+    },
+    {
+      "index": 14,
+      "label": "对手收招，轻拳夺回主动",
+      "action": "jab",
+      "selections": 1301
+    },
+    {
+      "index": 15,
+      "label": "对手长招落空，踢击惩罚",
+      "action": "kick",
+      "selections": 2206
+    },
+    {
+      "index": 16,
+      "label": "站防露出下段，低扫破局",
+      "action": "sweep",
+      "selections": 997
+    },
+    {
+      "index": 17,
+      "label": "看到近身轻拳，下蹲使其落空",
+      "action": "duck",
+      "selections": 349
+    },
+    {
+      "index": 18,
+      "label": "体力告急，后撤恢复",
+      "action": "retreat",
+      "selections": 29718
+    },
+    {
+      "index": 19,
+      "label": "近期频繁地面踢击，预判站防再还击",
+      "action": "guard",
+      "selections": 5589,
+      "observedHistoryExample": {
+        "seed": 10001,
+        "time": 3.4,
+        "observation": {
+          "distance": 167.40720000000005,
+          "self.hp": 228,
+          "self.stamina": 68.90000000000006,
+          "self.meter": 33.92000000000003,
+          "self.z": 0,
+          "self.combo": 0,
+          "self.canCancel": 0,
+          "self.grounded": 1,
+          "self.action": "idle",
+          "self.phase": "idle",
+          "self.hpLead": 0,
+          "self.lastAction": "move",
+          "self.lastActionAge": 0.10000000000000009,
+          "self.lastAttack": "kick",
+          "self.lastAttackAge": 1.1999999999999997,
+          "self.lastAttackResult": "miss",
+          "self.lastAttackResultAge": 0.8166666666666664,
+          "self.attackStreak": 3,
+          "opponent.hp": 228,
+          "opponent.stamina": 66.7500000000001,
+          "opponent.meter": 33.64000000000003,
+          "opponent.z": 0,
+          "opponent.grounded": 1,
+          "opponent.action": "kick",
+          "opponent.phase": "recovery",
+          "opponent.actionAge": 0.6000000000000002,
+          "opponent.hurtRemaining": 0,
+          "opponent.knockdownRemaining": 0,
+          "opponent.recoveryRemaining": 0.2599999999999998,
+          "opponent.recentJumps": 0,
+          "opponent.recentGuards": 1,
+          "opponent.recentLows": 0,
+          "opponent.recentThrows": 0,
+          "opponent.recentWhiffs": 1,
+          "opponent.recentAttacks": 3,
+          "opponent.lastAttack": "kick",
+          "opponent.lastAttackAge": 0.6999999999999997,
+          "time": 3.4,
+          "edgeDistance": 321.7966,
+          "observationDelay": 0.10000000000000009
+        }
+      }
+    },
+    {
+      "index": 20,
+      "label": "近期爱防，进一步逼近投打距离",
+      "action": "move",
+      "selections": 19703,
+      "observedHistoryExample": {
+        "seed": 10001,
+        "time": 3.3,
+        "observation": {
+          "distance": 167.40720000000005,
+          "self.hp": 228,
+          "self.stamina": 68.90000000000006,
+          "self.meter": 33.64000000000003,
+          "self.z": 0,
+          "self.combo": 0,
+          "self.canCancel": 0,
+          "self.grounded": 1,
+          "self.action": "guard",
+          "self.phase": "active",
+          "self.hpLead": 0,
+          "self.lastAction": "guard",
+          "self.lastActionAge": 0.19999999999999973,
+          "self.lastAttack": "kick",
+          "self.lastAttackAge": 1.0999999999999996,
+          "self.lastAttackResult": "miss",
+          "self.lastAttackResultAge": 0.7166666666666663,
+          "self.attackStreak": 3,
+          "opponent.hp": 228,
+          "opponent.stamina": 66.7500000000001,
+          "opponent.meter": 33.36000000000003,
+          "opponent.z": 0,
+          "opponent.grounded": 1,
+          "opponent.action": "kick",
+          "opponent.phase": "recovery",
+          "opponent.actionAge": 0.49999999999999994,
+          "opponent.hurtRemaining": 0,
+          "opponent.knockdownRemaining": 0,
+          "opponent.recoveryRemaining": 0.36000000000000004,
+          "opponent.recentJumps": 0,
+          "opponent.recentGuards": 1,
+          "opponent.recentLows": 0,
+          "opponent.recentThrows": 0,
+          "opponent.recentWhiffs": 1,
+          "opponent.recentAttacks": 3,
+          "opponent.lastAttack": "kick",
+          "opponent.lastAttackAge": 0.5999999999999996,
+          "time": 3.3,
+          "edgeDistance": 304.2964,
+          "observationDelay": 0.09999999999999964
+        }
+      }
+    },
+    {
+      "index": 21,
+      "label": "上次攻击被挡，前跳换层进攻",
+      "action": "jump",
+      "selections": 227,
+      "observedHistoryExample": {
+        "seed": 10003,
+        "time": 25.4,
+        "observation": {
+          "distance": 197.49490000000003,
+          "self.hp": 55.6,
+          "self.stamina": 42.66666666666675,
+          "self.meter": 61.03000000000006,
+          "self.z": 0,
+          "self.combo": 0,
+          "self.canCancel": 0,
+          "self.grounded": 1,
+          "self.action": "idle",
+          "self.phase": "idle",
+          "self.hpLead": -77.1,
+          "self.lastAction": "move",
+          "self.lastActionAge": 0.09999999999999787,
+          "self.lastAttack": "kick",
+          "self.lastAttackAge": 2.599999999999998,
+          "self.lastAttackResult": "blocked",
+          "self.lastAttackResultAge": 2.3166666666666664,
+          "self.attackStreak": 2,
+          "opponent.hp": 132.7,
+          "opponent.stamina": 31.51666666666686,
+          "opponent.meter": 5.600000000000013,
+          "opponent.z": 0,
+          "opponent.grounded": 1,
+          "opponent.action": "idle",
+          "opponent.phase": "idle",
+          "opponent.actionAge": 0,
+          "opponent.hurtRemaining": 0,
+          "opponent.knockdownRemaining": 0,
+          "opponent.recoveryRemaining": 0,
+          "opponent.recentJumps": 0,
+          "opponent.recentGuards": 1,
+          "opponent.recentLows": 0,
+          "opponent.recentThrows": 0,
+          "opponent.recentWhiffs": 0,
+          "opponent.recentAttacks": 2,
+          "opponent.lastAttack": "special",
+          "opponent.lastAttackAge": 2.099999999999998,
+          "time": 25.4,
+          "edgeDistance": 297.06960000000004,
+          "observationDelay": 0.09999999999999787
+        }
+      }
+    },
+    {
+      "index": 22,
+      "label": "近期只顾轻拳，在接近路线上提前截击",
+      "action": "jab",
+      "selections": 5398,
+      "observedHistoryExample": {
+        "seed": 10001,
+        "time": 8.8,
+        "observation": {
+          "distance": 93.71540000000005,
+          "self.hp": 191.6,
+          "self.stamina": 61.96666666666661,
+          "self.meter": 100,
+          "self.z": 0,
+          "self.combo": 1,
+          "self.canCancel": 0,
+          "self.grounded": 1,
+          "self.action": "idle",
+          "self.phase": "idle",
+          "self.hpLead": -24.400000000000006,
+          "self.lastAction": "jab",
+          "self.lastActionAge": 0.6000000000000014,
+          "self.lastAttack": "jab",
+          "self.lastAttackAge": 0.6000000000000014,
+          "self.lastAttackResult": "hit",
+          "self.lastAttackResultAge": 0.4666666666666668,
+          "self.attackStreak": 1,
+          "opponent.hp": 216,
+          "opponent.stamina": 15.483333333333476,
+          "opponent.meter": 99.5800000000001,
+          "opponent.z": 0,
+          "opponent.grounded": 1,
+          "opponent.action": "idle",
+          "opponent.phase": "idle",
+          "opponent.actionAge": 0,
+          "opponent.hurtRemaining": 0.08333333333333343,
+          "opponent.knockdownRemaining": 0,
+          "opponent.recoveryRemaining": 0,
+          "opponent.recentJumps": 0,
+          "opponent.recentGuards": 1,
+          "opponent.recentLows": 0,
+          "opponent.recentThrows": 0,
+          "opponent.recentWhiffs": 0,
+          "opponent.recentAttacks": 4,
+          "opponent.lastAttack": "jab",
+          "opponent.lastAttackAge": 0.6000000000000014,
+          "time": 8.8,
+          "edgeDistance": 363.1345,
+          "observationDelay": 0.10000000000000142
+        }
+      }
+    },
+    {
+      "index": 23,
+      "label": "近期低段频繁，预判蹲防",
+      "action": "crouchGuard",
+      "selections": 0
+    },
+    {
+      "index": 24,
+      "label": "近期常投，提前跳出近身",
+      "action": "jump",
+      "selections": 24,
+      "observedHistoryExample": {
+        "seed": 10010,
+        "time": 9.6,
+        "observation": {
+          "distance": 53.87730000000005,
+          "self.hp": 191.6,
+          "self.stamina": 76.43333333333347,
+          "self.meter": 100,
+          "self.z": 0,
+          "self.combo": 0,
+          "self.canCancel": 0,
+          "self.grounded": 1,
+          "self.action": "idle",
+          "self.phase": "idle",
+          "self.hpLead": -12.200000000000017,
+          "self.lastAction": "duck",
+          "self.lastActionAge": 0.40000000000000036,
+          "self.lastAttack": "jab",
+          "self.lastAttackAge": 2.3999999999999995,
+          "self.lastAttackResult": "hit",
+          "self.lastAttackResultAge": 2.2666666666666666,
+          "self.attackStreak": 1,
+          "opponent.hp": 203.8,
+          "opponent.stamina": 29.20000000000025,
+          "opponent.meter": 100,
+          "opponent.z": 0,
+          "opponent.grounded": 1,
+          "opponent.action": "jab",
+          "opponent.phase": "recovery",
+          "opponent.actionAge": 0.49999999999999994,
+          "opponent.hurtRemaining": 0,
+          "opponent.knockdownRemaining": 0,
+          "opponent.recoveryRemaining": 0.04000000000000009,
+          "opponent.recentJumps": 0,
+          "opponent.recentGuards": 0,
+          "opponent.recentLows": 0,
+          "opponent.recentThrows": 2,
+          "opponent.recentWhiffs": 2,
+          "opponent.recentAttacks": 5,
+          "opponent.lastAttack": "jab",
+          "opponent.lastAttackAge": 0.5999999999999996,
+          "time": 9.6,
+          "edgeDistance": 345.20849999999996,
+          "observationDelay": 0.09999999999999964
+        }
+      }
+    },
+    {
+      "index": 25,
+      "label": "近期多次轻拳，混合下蹲预判",
+      "action": "duck",
+      "selections": 59,
+      "observedHistoryExample": {
+        "seed": 10007,
+        "time": 7.3,
+        "observation": {
+          "distance": 69.38560000000001,
+          "self.hp": 215,
+          "self.stamina": 55.65000000000017,
+          "self.meter": 75.44000000000007,
+          "self.z": 0,
+          "self.combo": 1,
+          "self.canCancel": 0,
+          "self.grounded": 1,
+          "self.action": "idle",
+          "self.phase": "idle",
+          "self.hpLead": 0,
+          "self.lastAction": "jab",
+          "self.lastActionAge": 0.5999999999999996,
+          "self.lastAttack": "jab",
+          "self.lastAttackAge": 0.5999999999999996,
+          "self.lastAttackResult": "hit",
+          "self.lastAttackResultAge": 0.4666666666666668,
+          "self.attackStreak": 2,
+          "opponent.hp": 215,
+          "opponent.stamina": 55.166666666666956,
+          "opponent.meter": 75.16000000000007,
+          "opponent.z": 0,
+          "opponent.grounded": 1,
+          "opponent.action": "idle",
+          "opponent.phase": "idle",
+          "opponent.actionAge": 0,
+          "opponent.hurtRemaining": 0.08333333333333343,
+          "opponent.knockdownRemaining": 0,
+          "opponent.recoveryRemaining": 0,
+          "opponent.recentJumps": 0,
+          "opponent.recentGuards": 1,
+          "opponent.recentLows": 1,
+          "opponent.recentThrows": 1,
+          "opponent.recentWhiffs": 0,
+          "opponent.recentAttacks": 4,
+          "opponent.lastAttack": "jab",
+          "opponent.lastAttackAge": 0.5999999999999996,
+          "time": 7.3,
+          "edgeDistance": 379.3037,
+          "observationDelay": 0.09999999999999964
+        }
+      }
+    },
+    {
+      "index": 26,
+      "label": "踢击远端提前出手，混合空挥风险",
+      "action": "kick",
+      "selections": 2800
+    },
+    {
+      "index": 27,
+      "label": "贴身轻拳，争取命中确认",
+      "action": "jab",
+      "selections": 8522
+    },
+    {
+      "index": 28,
+      "label": "远端踢击，截住接近路线",
+      "action": "kick",
+      "selections": 24341
+    },
+    {
+      "index": 29,
+      "label": "前进争取有效距离",
+      "action": "move",
+      "selections": 67425
+    }
+  ],
+  "methodology": {
+    "sampling": "自然自战只计每个种子的[0,1]流一局。交换[1,0]流另打一局，仅检查镜像公平；不把配对计为新独立样本，不强制或筛选五五开。",
+    "defense": "成功防守按对手出招ID去重。有效还击指防守成功之后才起手、且在其后1秒战斗时间内实际命中的独立攻击；只是时间关联，不宣称必然因果或真连段。",
+    "diversity": "动作只计真实新起手，持续同种防御不重复计数；规则命中则包括维持防御决策。开局序列排除观察和普通移动取前12项；不同种子完整动作序列不包含时间以避免只靠时序差异制造多样性。",
+    "strength": "对各固定对手另用独立种子，左右交换时连同随机流一起交换；两边分别列出，不把配对样本重复用于置信区间。"
+  }
+}

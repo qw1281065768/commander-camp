@@ -1,7 +1,7 @@
-import { PRESETS, createMatch, stepMatch, validateStrategy } from './engine.mjs';
+import { PRESETS, createMatch, stepMatch, validateStrategy, RULESET_VERSION } from './engine.mjs';
 
-export const BENCHMARK_VERSION = 'circuit-lab-v1';
-export const RULESET_VERSION = '0.3.0';
+export const BENCHMARK_VERSION = 'circuit-lab-v2';
+export { RULESET_VERSION };
 
 const freeze = value => {
   if (value && typeof value === 'object') {
@@ -95,7 +95,7 @@ export async function evaluateStrategy(strategy, { onProgress, signal } = {}) {
     metrics: { attackAttempts: 0, connectedAttacks: 0, accuracy: null, damageDealt: 0, damageTaken: 0, blocks: 0, dodges: 0, jumps: 0, specials: 0, maxCombo: 0 },
     rules: candidate.rules.map((rule, index) => ({ index, label: rule.label, action: rule.action, selections: 0 })),
     diagnostics: [],
-    methodology: '固定三个预设对手各换边一局，共六局；规则、出生位置和种子固定，不含额外随机，不提供统计置信度。积分=(胜场+0.5×平局)/6×100。伤害数据为各局合计。有效触达率按唯一攻击起手计数，产生过命中、格挡或破防即算触达；三段必杀仅算一次，结束前已起手但未触达的攻击仍计入分母。规则执行次数按真实起手计，不重复计每帧观察。',
+    methodology: '固定三个预设对手各换边一局，共六局；规则、出生位置和种子固定，概率选择由固定种子驱动，不提供统计置信度。积分=(胜场+0.5×平局)/6×100。伤害数据为各局合计。有效触达率按唯一攻击起手计数，产生过命中、格挡或破防即算触达；三段必杀仅算一次，结束前已起手但未触达的攻击仍计入分母。规则执行次数按真实起手计，不重复计每帧观察。',
   };
   onProgress?.({ completed: 0, total: totalMatches, opponentName: benchmarkStrategies[0].name, side: 0 });
   await yieldToUI(signal);
@@ -105,7 +105,7 @@ export async function evaluateStrategy(strategy, { onProgress, signal } = {}) {
     for (const side of [0, 1]) {
       checkAbort(signal);
       const strategies = side === 0 ? [candidate, opponent] : [opponent, candidate];
-      const state = createMatch({ strategies, seed: 42, duration: 60 });
+      const state = createMatch({ strategies, seed: 42, duration: 60, streamIds: side === 0 ? [0, 1] : [1, 0] });
       const attempts = new Set();
       const connected = new Set();
       let eventId = 0;

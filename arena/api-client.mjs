@@ -1,4 +1,5 @@
-export const REPLAY_RULESET = '0.3.0';
+import { RULESET_VERSION } from './engine.mjs';
+export const REPLAY_RULESET = RULESET_VERSION;
 
 export class ArenaApiError extends Error {
   constructor(message, status = 0, code = 'request_failed') {
