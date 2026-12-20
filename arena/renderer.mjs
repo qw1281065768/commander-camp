@@ -168,14 +168,15 @@ function fighterCaption(f,state){
 
 // Badge placement is independent of camera shake and resolves close-range collisions.
 // This also gives replays and lightweight render tests the same layout contract.
-export function layoutFighterBadges(state){
+export function layoutFighterBadges(state,{detailMode=true}={}){
   const badges=state.fighters.map(f=>{
-    const pose=fighterPose(f,state),caption=fighterCaption(f,state);
-    const top=Math.min(pose.head.y-43,pose.frontHand.y-20,pose.backHand.y-20);
+    const pose=detailMode?fighterPose(f,state):null,caption=detailMode?fighterCaption(f,state):{label:'',color:PALETTES[f.id%2].accent};
+    // Quiet identifiers keep a steady height instead of chasing each raised fist.
+    const top=detailMode?Math.min(pose.head.y-43,pose.frontHand.y-20,pose.backHand.y-20):-239;
     const anchorX=projectX(f.x),anchorY=FLOOR-(f.z||0)*.85+top;
-    const width=94+caption.label.length*17;
-    return{...caption,id:f.id,name:FIGHTER_NAMES[f.id%2],width,height:35,anchorX,anchorY,
-      x:clamp(anchorX,width/2+20,980-width/2),y:clamp(anchorY-27,93,363)};
+    const width=detailMode?94+caption.label.length*17:69;
+    return{...caption,id:f.id,name:FIGHTER_NAMES[f.id%2],width,height:detailMode?35:23,anchorX,anchorY,
+      x:clamp(anchorX,width/2+20,980-width/2),y:clamp(anchorY-(detailMode?27:4),93,363)};
   });
   const sorted=[...badges].sort((a,b)=>a.anchorX-b.anchorX||a.id-b.id);
   if(sorted.length===2){
@@ -203,7 +204,7 @@ export class ArenaRenderer {
     const rect=this.canvas.getBoundingClientRect();const width=Math.max(1,rect.width||this.canvas.clientWidth||1000);const height=Math.max(1,rect.height||this.canvas.clientHeight||570);const dpr=Math.min(globalThis.devicePixelRatio||1,2);
     if(width===this.width&&height===this.height&&dpr===this.dpr)return;this.width=width;this.height=height;this.dpr=dpr;this.canvas.width=Math.round(width*dpr);this.canvas.height=Math.round(height*dpr);
   }
-  render(state,{paused=false,intro=false,finishElapsed=0}={}){
+  render(state,{paused=false,intro=false,finishElapsed=0,detailMode=false}={}){
     this.resize();const ctx=this.ctx;if(!ctx||!state)return;
     if(state.status==='finished'&&finishElapsed>0)state={...state,visualTime:now(state)+finishElapsed,poseTime:state.time+finishElapsed,fighters:state.fighters.map(f=>f.hp<=0?{...f,z:Math.max(0,(f.z||0)-finishElapsed*240)}:f)};
     const t=now(state);
@@ -211,7 +212,7 @@ export class ArenaRenderer {
     const scale=Math.min(this.width/1000,this.height/570);ctx.translate((this.width-1000*scale)/2,(this.height-570*scale)/2);ctx.scale(scale,scale);
     const events=state.events||[];const impact=[...events].reverse().find(e=>['hit','break'].includes(e.type)&&t-eventTime(e)<.28);
     const special=[...events].reverse().find(e=>e.type==='special'&&t-eventTime(e)<.78&&state.fighters[e.actor]?.action==='special');
-    const shake=impact?(impact.action==='special'?10:impact.action==='heavy'||impact.action==='uppercut'||impact.action==='throw'?7:3)*(1-(t-eventTime(impact))/.28):0;
+    const shake=impact?(impact.action==='special'?10:impact.action==='heavy'||impact.action==='uppercut'||impact.action==='throw'?(detailMode?7:4.5):(detailMode?3:1.2))*(1-(t-eventTime(impact))/.28):0;
     const zoom=special?1+.045*Math.sin(clamp((t-eventTime(special))/.78,0,1)*Math.PI):impact?.action==='special'?1.025:1;
     ctx.save();ctx.translate(500+Math.sin(t*137)*shake,330+Math.cos(t*173)*shake*.65);ctx.scale(zoom,zoom);ctx.translate(-500,-330);
     this.drawBackground(ctx,state);this.drawFloor(ctx,state);
@@ -221,9 +222,9 @@ export class ArenaRenderer {
     // The striking fighter is drawn last so close-range contact remains readable.
     const fighters=[...state.fighters].sort((a,b)=>(a.phase==='active'&&ATTACKS.has(a.action)?1:0)-(b.phase==='active'&&ATTACKS.has(b.action)?1:0));
     for(const f of fighters)this.drawFighter(ctx,f,state);
-    this.drawAttackFX(ctx,state);this.drawImpactFX(ctx,state);this.drawTacticalFX(ctx,state);ctx.restore();
-    this.drawFighterLabels(ctx,state);
-    this.drawOverlay(ctx,state,paused,intro,special,finishElapsed);
+    this.drawAttackFX(ctx,state);this.drawImpactFX(ctx,state,detailMode);this.drawTacticalFX(ctx,state);ctx.restore();
+    this.drawFighterLabels(ctx,state,detailMode);
+    this.drawOverlay(ctx,state,paused,intro,special,finishElapsed,detailMode);
   }
   drawBackground(ctx,state){
     const t=now(state);
@@ -482,7 +483,7 @@ export class ArenaRenderer {
       ctx.restore();
     }
   }
-  drawImpactFX(ctx,state){
+  drawImpactFX(ctx,state,detailMode=false){
     const t=now(state);
     for(const e of state.events||[]){
       const age=t-eventTime(e);if(age<0||age>.78||!['hit','block','break'].includes(e.type))continue;
@@ -538,7 +539,7 @@ export class ArenaRenderer {
           ctx.restore();
         }
       }
-      if(e.damage>0&&!block){
+      if(detailMode&&e.damage>0&&!block){
         ctx.save();ctx.globalAlpha=clamp((.78-age)*2.5,0,1);ctx.translate(x+18,y-38-age*46);ctx.rotate(-.08);ctx.font=`italic 900 ${e.action==='special'?28:22}px Impact,Arial Black,sans-serif`;ctx.textAlign='center';ctx.strokeStyle='#152033';ctx.lineWidth=4;const text=`−${Math.round(e.damage)}`;ctx.strokeText(text,0,0);ctx.fillStyle='#fff5d8';ctx.fillText(text,0,0);ctx.restore();
       }
     }
@@ -556,10 +557,15 @@ export class ArenaRenderer {
       ctx.restore();
     }
   }
-  drawFighterLabels(ctx,state){
-    for(const badge of layoutFighterBadges(state)){
+  drawFighterLabels(ctx,state,detailMode=false){
+    for(const badge of layoutFighterBadges(state,{detailMode})){
       const {x,y,width,height,anchorX,anchorY,id,label,color,name,event}=badge,c=PALETTES[id%2];
       ctx.save();
+      if(!detailMode){
+        rounded(ctx,x-width/2,y-height/2,width,height,5);ctx.fillStyle='rgba(5,15,28,.68)';ctx.fill();
+        ctx.textBaseline='middle';ctx.textAlign='center';ctx.font='700 12px system-ui,sans-serif';ctx.fillStyle=c.accent;ctx.fillText(name,x,y+.5);
+        ctx.restore();continue;
+      }
       if(Math.abs(x-anchorX)>18){
         ctx.globalAlpha=.6;
         line(ctx,pt(x,y+height/2+2),pt(anchorX,Math.max(y+height/2+5,anchorY-3)),c.accent,1.3);
@@ -574,18 +580,18 @@ export class ArenaRenderer {
       ctx.restore();
     }
   }
-  drawOverlay(ctx,state,paused,intro,special,finishElapsed=0){
+  drawOverlay(ctx,state,paused,intro,special,finishElapsed=0,detailMode=false){
     const t=now(state);
     // Screen-level feedback lasts through physics hitstop, using visualTime.
     const impact=[...(state.events||[])].reverse().find(e=>['hit','break'].includes(e.type)&&t-eventTime(e)<.065);
     if(impact?.action==='special'){ctx.fillStyle=`rgba(216,244,255,${.13*(1-(t-eventTime(impact))/.065)})`;ctx.fillRect(0,0,1000,570);}
-    // Keep the fight visible during a special; its name lives in the same one-line badge.
+    // Keep the fight visible during a special; DOM provides the highlight caption.
     if(special){
       const age=t-eventTime(special),actor=state.fighters[special.actor??0],c=PALETTES[actor.id];
       ctx.save();ctx.globalAlpha=clamp((.55-age)*2,0,.7);glowLine(ctx,pt(0,9),pt(1000,9),c.accent,3,14);ctx.restore();
     }
     // Side gutters below the health HUD stay clear of the bottom energy bars.
-    for(const f of state.fighters){
+    for(const f of detailMode?state.fighters:[]){
       const recent=[...(state.events||[])].reverse().find(e=>e.actor===f.id&&e.combo>=2&&['hit','break'].includes(e.type)&&t-eventTime(e)<.9);
       if(!recent)continue;const age=t-eventTime(recent),alpha=clamp((.9-age)*3,0,1);
       ctx.save();ctx.globalAlpha=alpha;ctx.textAlign=f.id?'right':'left';ctx.textBaseline='middle';ctx.font='800 21px system-ui,sans-serif';ctx.strokeStyle='#121c2c';ctx.lineWidth=5;const text=`${recent.combo} 连击`;ctx.strokeText(text,f.id?964:36,160);ctx.fillStyle=PALETTES[f.id].light;ctx.fillText(text,f.id?964:36,160);ctx.restore();

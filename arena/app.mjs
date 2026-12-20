@@ -8,6 +8,7 @@ import { initOnlineArena } from './online.mjs';
 import { replayAgrees } from './api-client.mjs';
 import { evaluateDuel } from './duel.mjs';
 import { ACTION_HELP, describeFighter, describeExchange } from './commentary.mjs';
+import { collectHighlights } from './highlights.mjs';
 
 const $ = id => document.getElementById(id);
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -46,6 +47,14 @@ let exchangeShownAt = -Infinity;
 let shownExchange = null;
 let exchangeCursor = 0;
 let exchangeHistory = [];
+let detailMode = false;
+let highlightRecords = new Map();
+let shownHighlight = null;
+let highlightShownAt = -Infinity;
+let highlightCursor = 0;
+let highlightEventCursor = -1;
+let highlightRenderKey = '';
+let highlightSearching = false;
 const exchangeResults = new Set(['hit', 'block', 'break', 'miss', 'avoid', 'tech', 'finish']);
 let history = [];
 try { const stored = JSON.parse(localStorage.getItem(storageKey) || '[]'); if (Array.isArray(stored)) history = stored.filter(entry => entry && Array.isArray(entry.names) && Array.isArray(entry.hp) && typeof entry.date === 'string').slice(0,20); } catch { /* Local storage is optional. */ }
@@ -66,6 +75,7 @@ function resetMatch() {
   countdown = 0; finishElapsed = 0; presentationTime = 0;
   decisionRenderKey = '';
   observerClock = 0; exchangeShownAt = -Infinity; shownExchange = null; exchangeCursor = 0; exchangeHistory = [];
+  highlightRecords = new Map(); shownHighlight = null; highlightShownAt = -Infinity; highlightCursor = 0; highlightEventCursor = -1; highlightRenderKey = '';
   $('result-overlay').hidden = true;
   $('seed-input').value = String(match.seed);
   $('seed-input').disabled = Boolean(replayContext);
@@ -417,13 +427,77 @@ function renderSpectator() {
   $('exchange-time').textContent = event ? `${event.time.toFixed(2)} 秒` : '准备开场';
   $('exchange-title').textContent = event?.title || '先看走位，再看攻防。';
   $('exchange-detail').textContent = event?.detail || '点击「开始对战」。这里解释真实发生的命中、格挡、落空与反击。';
-  $('compact-exchange-title').textContent = $('exchange-title').textContent;
-  $('compact-exchange-detail').textContent = $('exchange-detail').textContent;
-  $('compact-exchange-time').textContent = $('exchange-time').textContent;
   $('exchange-history').innerHTML = exchangeHistory.map(item => `<li><time>${item.time.toFixed(2)}s</time><span>${escape(item.title)}</span></li>`).join('');
-  $('explain-pause-button').textContent = playback === 'playing' ? '暂停细看' : '继续观战';
+  $('explain-pause-button').textContent = playback === 'playing' ? '暂停细看' : playback === 'ready' ? '开始观战' : '继续观战';
   $('explain-pause-button').disabled = match.status === 'finished';
 }
+function rememberHighlights() {
+  const eventId = match.events.at(-1)?.id || 0;
+  if (eventId === highlightEventCursor) return;
+  highlightEventCursor = eventId;
+  for (const item of collectHighlights(match)) {
+    const stored = highlightRecords.get(item.id);
+    if (!stored || item.eventId > stored.eventId) highlightRecords.set(item.id, item);
+  }
+}
+function showHighlight(item) {
+  const changed = shownHighlight?.id !== item.id;
+  shownHighlight = item;
+  highlightCursor = Math.max(highlightCursor, item.eventId);
+  if (changed) highlightShownAt = observerClock;
+}
+function renderHighlights() {
+  rememberHighlights();
+  const records = [...highlightRecords.values()].sort((a,b) => a.time - b.time || a.eventId - b.eventId);
+  if (shownHighlight && highlightRecords.has(shownHighlight.id)) shownHighlight = highlightRecords.get(shownHighlight.id);
+  const pending = records.filter(item => item.eventId > highlightCursor && item.id !== shownHighlight?.id);
+  const candidate = pending.sort((a,b) => b.priority - a.priority || b.eventId - a.eventId)[0];
+  if (candidate && (!shownHighlight || playback !== 'playing' || observerClock - highlightShownAt >= 4 || candidate.priority > shownHighlight.priority)) showHighlight(candidate);
+  if (shownHighlight) highlightCursor = Math.max(highlightCursor, shownHighlight.eventId);
+  const item = shownHighlight;
+  const key = [item?.id,item?.eventId,records.map(record=>`${record.id}:${record.eventId}`).join(','),match.status,playback === 'ready'].join('|');
+  if (key !== highlightRenderKey) {
+    highlightRenderKey = key;
+    const kind = item?.kind || 'waiting';
+    $('highlight-card').dataset.kind = kind;
+    $('highlight-emblem').textContent = item?.kind === 'combo' ? `${item.combo} HIT` : item?.kind === 'super-block' ? '守' : item?.kind === 'super-interrupt' ? '断' : '✦';
+    $('highlight-label').textContent = item ? (item.actor === 0 ? 'A 苍蓝 · 精彩瞬间' : item.actor === 1 ? 'B 赤焰 · 精彩瞬间' : '精彩瞬间') : '精彩时刻';
+    $('highlight-time').textContent = item ? `${item.time.toFixed(2)} 秒` : playback === 'ready' ? '等待开场' : match.status === 'finished' ? '本局结束' : '交手中';
+    $('highlight-title').textContent = item?.title.replace(/^[AB][苍蓝赤焰]+ · /, '') || (match.status === 'finished' ? '本局没有触发精选高光。' : '好戏，留给关键一招。');
+    $('highlight-detail').textContent = item?.detail || (match.status === 'finished' ? '可换一局继续观看，或展开逐招分析查看普通攻防。' : '整套必杀防住、3 连击以上、打断必杀时，会在这里重点提示。');
+    $('highlight-count').textContent = String(records.length);
+    $('highlight-empty').hidden = records.length > 0;
+    $('highlight-history').innerHTML = records.slice(-5).reverse().map(record => `<li data-kind="${escape(record.kind)}"><time>${record.time.toFixed(2)}s</time><div><strong>${escape(record.title)}</strong><span>${record.damage != null ? `${record.kind === 'super-block' ? '格挡后损失' : '造成'} ${record.damage} ${record.kind === 'super-block' ? '血量' : '伤害'}` : ''}</span></div></li>`).join('');
+  }
+  $('highlight-card').classList.toggle('highlight-fresh', Boolean(item && observerClock - highlightShownAt < 4));
+  $('highlight-step-button').disabled = match.status === 'finished' || highlightSearching;
+}
+function nextHighlight() {
+  if (match.status === 'finished' || highlightSearching) return;
+  rememberHighlights();
+  const seen = new Set(highlightRecords.keys());
+  playback = 'paused'; countdown = 0; accumulator = 0; highlightSearching = true;
+  let found = null;
+  // At most the engine's full-match bound; no playback, rules or seed changes.
+  for (let ticks = 0; ticks < 24000 && match.status !== 'finished'; ticks++) {
+    advanceTicks(1); rememberHighlights();
+    const fresh = [...highlightRecords.values()].filter(item => !seen.has(item.id));
+    if (fresh.length) { found = fresh.sort((a,b)=>b.priority-a.priority || b.eventId-a.eventId)[0]; break; }
+  }
+  highlightSearching = false;
+  if (found) showHighlight(found);
+  // Skipped simulation must not burst into a backlog of attack sounds.
+  audio.process({...match, events:match.events.filter(event => event.time >= match.time - .02)});
+  updateUI();
+  if (!found) toast(match.status === 'finished' ? '已看到本局结束，没有新的精选高光。' : '已推进一段对局，尚未遇到新高光；可再次继续。');
+}
+function setDetailMode(enabled) {
+  detailMode = Boolean(enabled);
+  document.body.classList.toggle('show-combat-details', detailMode);
+  $('detail-mode-button').setAttribute('aria-pressed', String(detailMode));
+  $('detail-mode-button').textContent = detailMode ? '收起逐招分析' : '展开逐招分析';
+}
+
 function nextExchange() {
   if (match.status === 'finished') return;
   playback = 'paused'; countdown = 0; accumulator = 0;
@@ -470,8 +544,8 @@ function updateUI() {
   const fight = countdown > 0 && countdown < .65;
   $('round-banner').classList.toggle('fight', fight);
   $('round-word').textContent = fight ? '开战！' : '准备开场';
-  $('round-subtitle').textContent = playback === 'ready' ? '点击下方开始对战，或逐次观看交锋' : fight ? '脚本自动交手 · 观察攻防选择' : 'A 苍蓝 VS B 赤焰';
-  updateRules(); renderStats(); renderEvents(); renderDecision(); renderSpectator();
+  $('round-subtitle').textContent = playback === 'ready' ? '点击开始对战 · 只在精彩瞬间提示' : fight ? '脚本自动交手 · 观察攻防选择' : 'A 苍蓝 VS B 赤焰';
+  updateRules(); renderStats(); renderEvents(); renderDecision(); renderSpectator(); renderHighlights();
 }
 function finishMatch() {
   if (recorded) return;
@@ -514,7 +588,7 @@ function frame(timestamp) {
     if (finishElapsed > 1.4) $('result-overlay').hidden = false;
   }
   if (playback === 'playing' || playback === 'finished') audio.process(match);
-  renderer.render(match, { paused:playback !== 'playing' && playback !== 'finished', intro:playback === 'ready' || countdown > 0, presentationTime, finishElapsed });
+  renderer.render(match, { detailMode, paused:playback !== 'playing' && playback !== 'finished', intro:playback === 'ready' || countdown > 0, presentationTime, finishElapsed });
   if (timestamp-lastUiTime > 85) { updateUI(); lastUiTime = timestamp; }
   requestAnimationFrame(frame);
 }
@@ -588,6 +662,8 @@ $('inspect-button').addEventListener('click', () => {
 $('reset-button').addEventListener('click', () => { resetMatch(); toast('已重置 · 相同策略可以复现相同对局'); });
 $('result-restart').addEventListener('click', () => { if (replayContext) { resetMatch(); togglePlay(); } else nextMatch(); });
 $('step-button').addEventListener('click', nextExchange);
+$('highlight-step-button').addEventListener('click', nextHighlight);
+$('detail-mode-button').addEventListener('click', () => setDetailMode(!detailMode));
 $('explain-pause-button').addEventListener('click', togglePlay);
 $('move-help-select').addEventListener('change', renderMoveHelp);
 $('moves-guide-button').addEventListener('click', showGuide);
