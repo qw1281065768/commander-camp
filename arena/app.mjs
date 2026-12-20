@@ -2,7 +2,8 @@ import { ACTIONS, PRESETS, createMatch, stepMatch } from './engine.mjs';
 import { ArenaRenderer } from './renderer.mjs';
 import { CombatAudio } from './audio.mjs';
 import { evaluateStrategy } from './benchmark.mjs';
-import { MAX_SCRIPT_BYTES, parseStrategyText } from './script-io.mjs';
+import { MAX_SCRIPT_BYTES, parseStrategyText, parseAiStrategyText } from './script-io.mjs';
+import { buildParticipantPrompt } from './participant-prompt.mjs';
 import { BOTS } from './bots.mjs';
 import { initOnlineArena } from './online.mjs';
 import { replayAgrees } from './api-client.mjs';
@@ -14,6 +15,7 @@ const $ = id => document.getElementById(id);
 const clone = value => JSON.parse(JSON.stringify(value));
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 const storageKey = 'circuit-arena-history-v2';
+const participantDraftKey = 'circuit-participant-draft-v1';
 const phaseNames = { idle:'观察', windup:'正在起手', active:'招式生效', recovery:'出招后恢复' };
 let strategies = [clone(BOTS[2].strategy), clone(BOTS[2].strategy)];
 const sources = ['巅峰人机 · 公开脚本', '巅峰人机 · 公开脚本'];
@@ -26,6 +28,7 @@ let importSequence = 0;
 let importPending = false;
 let editorImportSequence = 0;
 let editorTeam = 0;
+let participantCopySequence = 0;
 let decisionRenderKey = '';
 const sameRules = () => JSON.stringify(strategies[0].rules.map(({ when, action, chance, cooldown }) => ({ when, action, chance, cooldown }))) === JSON.stringify(strategies[1].rules.map(({ when, action, chance, cooldown }) => ({ when, action, chance, cooldown })));
 let mirrorMatch = sameRules();
@@ -310,6 +313,71 @@ function installStrategy(strategy, team, source, autoStart = false) {
   if (autoStart) togglePlay();
   void runAssessment(team);
 }
+
+function saveParticipantDraft() {
+  try {
+    localStorage.setItem(participantDraftKey, JSON.stringify({
+      name: $('join-name').value.slice(0, 24), style: $('join-style').value,
+      opponent: $('join-opponent').value,
+      reply: $('join-reply').value.length <= MAX_SCRIPT_BYTES ? $('join-reply').value : '',
+    }));
+  } catch { /* Joining also works when browser storage is unavailable. */ }
+}
+function refreshParticipantPrompt() {
+  participantCopySequence++;
+  $('join-prompt-text').value = buildParticipantPrompt({name: $('join-name').value, style: $('join-style').value});
+  $('join-copy-status').textContent = '指令已包含游戏规则，直接发给豆包或其他 AI。';
+}
+function restoreParticipantDraft() {
+  $('join-style').value = 'balanced';
+  $('join-opponent').value = BOTS[0].id;
+  try {
+    const saved = JSON.parse(localStorage.getItem(participantDraftKey) || 'null');
+    if (saved && typeof saved === 'object') {
+      if (typeof saved.name === 'string') $('join-name').value = saved.name.slice(0, 24);
+      if (['balanced', 'pressure', 'counter', 'aerial'].includes(saved.style)) $('join-style').value = saved.style;
+      if (BOTS.some(bot => bot.id === saved.opponent)) $('join-opponent').value = saved.opponent;
+      if (typeof saved.reply === 'string' && saved.reply.length <= MAX_SCRIPT_BYTES) $('join-reply').value = saved.reply;
+    }
+  } catch { /* A missing or malformed draft must not prevent playing. */ }
+  $('join-fight-button').disabled = !$('join-reply').value.trim();
+  refreshParticipantPrompt();
+}
+function openParticipantDialog() {
+  refreshParticipantPrompt();
+  pauseForDialog($('join-dialog'));
+}
+async function copyParticipantText(text, successMessage) {
+  const sequence = ++participantCopySequence;
+  $('join-prompt-text').value = text;
+  $('join-copy-status').textContent = '正在复制…';
+  try {
+    await navigator.clipboard.writeText(text);
+    if (sequence !== participantCopySequence || !$('join-dialog').open) return;
+    $('join-copy-status').textContent = successMessage;
+  } catch {
+    if (sequence !== participantCopySequence || !$('join-dialog').open) return;
+    $('join-prompt-details').open = true;
+    $('join-prompt-text').focus();
+    $('join-prompt-text').select();
+    $('join-copy-status').textContent = '浏览器未允许自动复制，已选中指令。请长按复制，或按 Ctrl / ⌘ + C。';
+  }
+}
+function startParticipantFight(strategy, source) {
+  const bot = BOTS.find(item => item.id === $('join-opponent').value);
+  if (!bot) throw new Error('请选择一个人机对手。');
+  // Validate both choices before replacing either fighter; install once to start one match.
+  assessments[1]?.controller?.abort();
+  assessments[1] = null;
+  strategies[1] = clone(bot.strategy);
+  sources[1] = '官方守擂人 · 同属性';
+  editorImportSequence++;
+  saveParticipantDraft();
+  $('join-dialog').close();
+  installStrategy({...strategy, id:'custom-0'}, 0, source, true);
+  $('arena-canvas').scrollIntoView({behavior:'smooth', block:'center'});
+  toast(`A ·「${strategy.name}」已上场，正在挑战「${bot.name}」。`);
+}
 function renderBots() {
   $('bot-cards').innerHTML = BOTS.map((bot,index) => `<article class="bot-card bot-${bot.tier}"><div class="bot-card-top"><span>0${index+1}</span><b>${['EASY','NORMAL','HARD'][index]}</b></div><h3>${escape(bot.name)}</h3><p>${escape(bot.description)}</p><div class="bot-skills">${bot.skills.map(skill => `<span>${escape(skill)}</span>`).join('')}</div><button class="button secondary" data-practice-bot="${bot.id}">用 A 挑战 · 本地练习 ↗</button></article>`).join('');
 }
@@ -345,6 +413,7 @@ function loadReplay(replay) {
   resetMatch(); togglePlay(); void runAssessment(0);
 }
 async function importAndFight(readText, source, team, size = 0) {
+  $('script-advanced').open = true;
   const sequence = ++importSequence;
   importPending = true;
   $('upload-error').hidden = true;
@@ -593,6 +662,46 @@ function frame(timestamp) {
   requestAnimationFrame(frame);
 }
 
+$('join-button').addEventListener('click', openParticipantDialog);
+$('join-entry-button').addEventListener('click', openParticipantDialog);
+$('join-dialog').addEventListener('close', () => { participantCopySequence++; });
+for (const id of ['join-name', 'join-style']) $(id).addEventListener('input', () => {
+  refreshParticipantPrompt(); saveParticipantDraft();
+});
+$('join-opponent').addEventListener('change', saveParticipantDraft);
+$('join-reply').addEventListener('input', () => {
+  refreshParticipantPrompt();
+  $('join-error').hidden = true;
+  $('join-repair-button').hidden = true;
+  $('join-reply').removeAttribute('aria-invalid');
+  $('join-fight-button').disabled = !$('join-reply').value.trim();
+  saveParticipantDraft();
+});
+$('join-copy-button').addEventListener('click', () => copyParticipantText(
+  buildParticipantPrompt({name: $('join-name').value, style: $('join-style').value}),
+  '已复制！发给豆包或其他 AI，再回来粘贴它的回复。',
+));
+$('join-repair-button').addEventListener('click', () => copyParticipantText(
+  `请修正你上一条回复里的格斗策略。平台校验提示：${$('join-error').textContent}\n保留原本的打法意图，重新给我一份完整且符合以下规则的 JSON，不要只给修改片段。\n\n${buildParticipantPrompt({name: $('join-name').value, style: $('join-style').value})}`,
+  '修正要求已复制，发回刚才的 AI 对话，再粘贴它的新回复。',
+));
+$('join-fight-button').addEventListener('click', () => {
+  if (!$('join-dialog').open) return;
+  try {
+    const strategy = parseAiStrategyText($('join-reply').value);
+    startParticipantFight(strategy, '我的 AI · 粘贴参赛');
+  } catch (error) {
+    $('join-error').textContent = `还差一步：${error.message}`;
+    $('join-error').hidden = false;
+    $('join-repair-button').hidden = false;
+    $('join-reply').setAttribute('aria-invalid', 'true');
+    $('join-error').scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+});
+$('join-demo-button').addEventListener('click', () => {
+  if (!$('join-dialog').open) return;
+  startParticipantFight(clone(PRESETS[0]), '内置强攻示例');
+});
 $('play-button').addEventListener('click', togglePlay);
 $('champion-duel-button').addEventListener('click', startChampionDuel);
 $('next-match-button').addEventListener('click', nextMatch);
@@ -637,7 +746,7 @@ $('script-entry').addEventListener('dragleave', event => { if (!$('script-entry'
 $('script-entry').addEventListener('drop', event => {
   event.preventDefault(); $('script-entry').classList.remove('dragging');
   const files = event.dataTransfer.files;
-  if (files.length !== 1) { $('upload-error').textContent = '请一次拖入一个 JSON 策略文件。'; $('upload-error').hidden = false; return; }
+  if (files.length !== 1) { $('script-advanced').open = true; $('upload-error').textContent = '请一次拖入一个 JSON 策略文件。'; $('upload-error').hidden = false; return; }
   audio.unlock();
   void importAndFight(() => files[0].text(), files[0].name, Number($('upload-target').value), files[0].size);
 });
@@ -757,6 +866,7 @@ document.addEventListener('visibilitychange', () => {
   previousTime = 0;
 });
 $('seed-input').value = String(matchSeed);
+restoreParticipantDraft();
 $('move-help-select').innerHTML = Object.entries(ACTION_HELP).map(([action, info]) => `<option value="${action}">${info.title}</option>`).join('');
 $('move-help-select').value = 'jab'; renderMoveHelp();
 renderBots(); renderStrategy(); updateUI(); void runAssessment(0);
