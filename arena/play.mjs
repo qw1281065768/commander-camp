@@ -1,6 +1,6 @@
-import { PRESETS, createMatch, stepMatch } from './engine.mjs';
+import { createMatch, stepMatch } from './engine.mjs';
 import { BOTS } from './bots.mjs';
-import { Campaign, STAGES, CAMPAIGN_STORAGE_KEY } from './campaign.mjs';
+import { Campaign, STAGES, TRIAL_CHALLENGER, CAMPAIGN_STORAGE_KEY } from './campaign.mjs?v=0.6.2';
 import { ArenaRenderer } from './renderer.mjs';
 import { CombatAudio } from './audio.mjs';
 import { collectHighlights } from './highlights.mjs';
@@ -65,7 +65,7 @@ function lobbyStage() {
 }
 function ensureChallenger() {
   if (campaign.state.selectedChallenger) return;
-  campaign.addChallenger({...clone(PRESETS[2]),name:'体验挑战者',tagline:'已经准备好了，直接开始吧。'});
+  campaign.addChallenger(TRIAL_CHALLENGER);
   persist();
 }
 function cancelCurrent() {

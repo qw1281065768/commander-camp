@@ -1,4 +1,4 @@
-import { createMatch, RULESET_VERSION, validateStrategy } from './engine.mjs';
+import { createMatch, PRESETS, RULESET_VERSION, validateStrategy } from './engine.mjs';
 import { BOTS } from './bots.mjs';
 
 export const CAMPAIGN_SCHEMA_VERSION = 1;
@@ -33,6 +33,18 @@ function strategyKey(strategy) {
   return JSON.stringify(content);
 }
 
+const legacyTrial = normalize({ ...PRESETS[2], name: '体验挑战者', tagline: '已经准备好了，直接开始吧。' });
+const legacyTrialKey = strategyKey(legacyTrial);
+export const TRIAL_CHALLENGER = freeze(normalize({
+  ...legacyTrial,
+  id: 'circuit-trial-v2',
+  // Keep distance for recovery, but stop giving up ground near either wall.
+  rules: legacyTrial.rules.map(rule => rule.action === 'retreat' ? {
+    ...rule, label: '体力不足且有退路，后撤恢复',
+    when: { all: [rule.when, { field: 'edgeDistance', op: 'gt', value: 84 }] },
+  } : rule),
+}));
+
 function readSaved(saved) {
   if (typeof saved === 'string') {
     if (new TextEncoder().encode(saved).length > MAX_SAVED_BYTES) return null;
@@ -65,11 +77,17 @@ export class Campaign {
       if (!object(entry)) continue;
       let strategy;
       try { strategy = normalize(entry.strategy); } catch { continue; }
-      const key = strategyKey(strategy);
+      let key = strategyKey(strategy);
+      const completedCount = entry.strategyKey === key ? progress(entry.completedCount) : 0;
+      // Upgrade only the old built-in trial, keeping the progress bound to it.
+      if (strategy.id === legacyTrial.id && key === legacyTrialKey) {
+        strategy = TRIAL_CHALLENGER;
+        key = strategyKey(strategy);
+      }
       if (known.has(key)) continue;
       const id = typeof entry.id === 'string' && /^challenger-[1-9]\d{0,7}$/.test(entry.id) && !ids.has(entry.id) ? entry.id : this.#newChallengerId(ids);
       ids.add(id); known.add(key);
-      this.#challengers.push({ id, name: strategy.name, strategy: freeze(strategy), key, completedCount: entry.strategyKey === key ? progress(entry.completedCount) : 0 });
+      this.#challengers.push({ id, name: strategy.name, strategy: freeze(strategy), key, completedCount });
     }
     this.#selectedId = this.#challengers.some(entry => entry.id === data.selectedId) ? data.selectedId : this.#challengers[0]?.id || null;
   }

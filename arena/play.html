@@ -11,7 +11,7 @@
 <body>
   <header class="site-header">
     <a class="brand" href="./play.html" aria-label="CIRCUIT 闯关首页"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M22 4H10L3 16l7 12h12l7-12-7-12Z" stroke="currentColor" stroke-width="2.3"/><path d="M21 10h-7l-4 6 4 6h7M17 10l-4 6 4 6" stroke="currentColor" stroke-width="2"/></svg><span>CIRCUIT</span><small>闯关擂台</small></a>
-    <span class="version">v0.6.1</span>
+    <span class="version">v0.6.2</span>
   </header>
 
   <main>
@@ -71,6 +71,6 @@
     <div class="creator-footer"><p>你的选手会自动上场。</p><button id="reply-install-button" type="button" class="button primary" disabled>开始挑战 <span aria-hidden="true">→</span></button></div>
     <div class="creator-alternatives"><button id="upload-button" type="button" class="text-button">已有脚本？直接上传 <span aria-hidden="true">↑</span></button><input id="challenger-file" type="file" accept=".json,application/json" hidden><details id="challenger-management" class="challenger-management"><summary>管理已有挑战者</summary><div class="challenger-switcher"><label for="challenger-select" class="sr-only">已有挑战者</label><select id="challenger-select"><option value="">当前挑战者</option></select><button id="remove-challenger-button" type="button" class="text-button" disabled>移除</button></div></details></div>
   </dialog>
-  <script type="module" src="./play.mjs"></script>
+  <script type="module" src="./play.mjs?v=0.6.2"></script>
 </body>
 </html>
