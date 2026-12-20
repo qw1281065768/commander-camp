@@ -220,7 +220,7 @@ function updateBattle() {
   $('highlight-detail').textContent = shownHighlight ? replaceSide(shownHighlight.detail) : '连击、挡住必杀、打断大招，只在精彩时刻提醒。';
 }
 function promptForCreator() {
-  const base = buildParticipantPrompt({name:$('creator-name').value,style:$('creator-style').value});
+  const base = buildParticipantPrompt({name:$('creator-name').value,style:$('creator-style').value,mode:'campaign'});
   if (!improvement) return base;
   return `${base}\n\n请结合这场真实挑战改进原策略。目标是击败下一次遇到的同关守擂人，别承诺必胜。只输出一份完整新策略。\n战报：${JSON.stringify(improvement.report)}\n原策略：${JSON.stringify(improvement.strategy)}`;
 }

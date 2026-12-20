@@ -54,7 +54,7 @@ const example = {
 };
 
 /** Self-contained instructions for a chat model; no browsing or account setup. */
-export function buildParticipantPrompt({ name = '', style = 'balanced' } = {}) {
+export function buildParticipantPrompt({ name = '', style = 'balanced', mode = 'lab' } = {}) {
   const chosenName = safeName(name);
   const chosenStyle = typeof style === 'string' && Object.hasOwn(STYLES, style) ? style : 'balanced';
   const actions = Object.entries(ACTIONS).map(([id, action]) => {
@@ -99,5 +99,5 @@ throw要求自己落地、距离很近、目标接近地面且不在受击硬直
 ${JSON.stringify(example)}
 示例结束。
 
-比赛通常60战斗秒，血量归零即负，超时比较剩余血量，相同为平局；打击停顿会暂停战斗时钟。生成后可导入游戏，查看六局基准（对强攻、反击、空战各换边两局）的真实报告再改进；它不是全网排名，也不是三档难度人机。现在请按所选风格与名称，仅输出你的完整JSON策略。`;
+比赛通常60战斗秒，血量归零即负，超时比较剩余血量，相同为平局；打击停顿会暂停战斗时钟。${mode === 'campaign' ? '生成后粘回闯关页面创建挑战者，从初阶陪练开始，获胜后依次解锁进阶斗士和高手战术师。根据每场真实战报改进；修改策略会创建一位从第一关出发的新挑战者。' : '生成后可导入游戏，查看六局基准（对强攻、反击、空战各换边两局）的真实报告再改进；它不是全网排名，也不是三档难度人机。'}现在请按所选风格与名称，仅输出你的完整JSON策略。`;
 }
