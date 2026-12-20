@@ -1,6 +1,7 @@
 import { ACTIONS, RULESET_VERSION, REACTION_DELAY, HISTORY_WINDOW } from './engine.mjs';
 
 const STYLES = Object.freeze({
+  auto: '由你自主设计：以逐步击败守关者为目标，自主决定打法和动作组合，无需询问玩家偏好。',
   balanced: '均衡：结合距离管理、站蹲防、命中追击和体力恢复，保留对不同对手的应变。',
   pressure: '压迫：主动接近，轻拳确认后衔接；用低扫、重拳或近身投应对不同防守，也要防止体力耗尽和空挥被罚。',
   counter: '反击：控制距离，按来袭类型选择防守，抓空挥与收招破绽反击；不能只防守或一直后退。',

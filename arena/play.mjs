@@ -45,16 +45,13 @@ function persist() {
 }
 function saveDraft() {
   try {
-    localStorage.setItem(draftKey, JSON.stringify({name:$('creator-name').value, style:$('creator-style').value, reply:$('reply-text').value.length <= MAX_SCRIPT_BYTES ? $('reply-text').value : ''}));
+    localStorage.setItem(draftKey, JSON.stringify({reply:$('reply-text').value.length <= MAX_SCRIPT_BYTES ? $('reply-text').value : ''}));
   } catch { /* The campaign warning is handled separately. */ }
 }
 function restoreDraft() {
-  $('creator-style').value = 'balanced';
   try {
     const draft = JSON.parse(localStorage.getItem(draftKey) || 'null');
     if (draft && typeof draft === 'object') {
-      if (typeof draft.name === 'string') $('creator-name').value = draft.name.slice(0,24);
-      if (['balanced','pressure','counter','aerial'].includes(draft.style)) $('creator-style').value = draft.style;
       if (typeof draft.reply === 'string' && draft.reply.length <= MAX_SCRIPT_BYTES) $('reply-text').value = draft.reply;
     }
   } catch { /* Ignore damaged drafts. */ }
@@ -64,7 +61,12 @@ function nextStage() {
   return Math.min(campaign.state.selectedChallenger?.completedCount || 0, STAGES.length - 1);
 }
 function lobbyStage() {
-  return result?.won && result.completedCount < STAGES.length ? result.completedCount : selectedStage;
+  return nextStage();
+}
+function ensureChallenger() {
+  if (campaign.state.selectedChallenger) return;
+  campaign.addChallenger({...clone(PRESETS[2]),name:'体验挑战者',tagline:'已经准备好了，直接开始吧。'});
+  persist();
 }
 function cancelCurrent() {
   importSequence++;
@@ -93,27 +95,28 @@ function renderLobby() {
   $('challenger-select').disabled = !challenger;
   $('remove-challenger-button').disabled = !challenger;
   $('challenger-name').textContent = challenger?.name || '你的挑战者，准备登场';
-  $('challenger-summary').textContent = challenger ? (challenger.strategy.tagline || `已就位 · ${challenger.strategy.rules.length} 条打法规则`) : '上传自己的脚本，或让 AI 帮你写一套打法。';
+  $('challenger-summary').textContent = challenger ? '自动出招，你只管看好戏。' : '已经准备好了，直接开始吧。';
   $('progress-label').textContent = challenger ? `${challenger.completedCount} / ${STAGES.length} 关已通关` : '从第一关开始';
   const active = playback === 'playing' || playback === 'paused';
   const targetStage = lobbyStage();
   $('stage-list').innerHTML = STAGES.map((stage,index) => {
     const cleared = Boolean(challenger && index < challenger.completedCount);
-    const locked = !challenger || index > challenger.completedCount;
-    const status = cleared ? '已通关' : locked ? (index ? '待解锁' : '等待挑战者') : '可挑战';
-    return `<button type="button" data-stage="${index}" data-state="${cleared ? 'cleared' : locked ? 'locked' : 'current'}" aria-pressed="${targetStage===index}" ${locked || active ? 'disabled' : ''}><span class="stage-number">${String(index+1).padStart(2,'0')}</span><span class="stage-copy"><strong>${escape(stage.title)}</strong><small>${escape(stage.subtitle)}</small></span><span class="stage-status">${status}</span></button>`;
+    const locked = index > (challenger?.completedCount || 0);
+    const current = !cleared && index === targetStage;
+    const status = cleared ? '已通关' : locked ? '待解锁' : active ? '挑战中' : '下一战';
+    return `<div class="stage-item" data-state="${cleared ? 'cleared' : locked ? 'locked' : 'current'}"${current ? ' aria-current="step"' : ''}><span class="stage-number">${String(index+1).padStart(2,'0')}</span><span class="stage-copy"><strong>${escape(stage.title)}</strong><small>${escape(stage.subtitle)}</small></span><span class="stage-status">${status}</span></div>`;
   }).join('');
   $('challenge-button').disabled = !challenger || active;
-  $('challenge-button').textContent = active ? '挑战进行中 · 下方观战' : !challenger ? '创建挑战者后开始闯关' : targetStage < challenger.completedCount ? `重温第 ${targetStage+1} 关` : `挑战第 ${targetStage+1} 关 →`;
-  $('campaign-status').textContent = !challenger ? '上传后即可挑战第一关，胜利会解锁下一关。' : challenger.completedCount === STAGES.length ? '三关全部打通！可以重温关卡，或换一位挑战者再出发。' : STAGES[targetStage].description;
+  $('challenge-button').textContent = active ? '正在挑战' : challenger?.completedCount === STAGES.length ? '再战最终关 →' : result && !result.won ? '再试一次 →' : targetStage === 0 ? '开始挑战 →' : '继续挑战 →';
+  $('campaign-status').textContent = challenger?.completedCount === STAGES.length ? '三关全通！' : `下一战 · 第 ${targetStage+1} 关 · ${STAGES[targetStage].title}`;
 }
-function installChallenger(strategy, source) {
+function installChallenger(strategy) {
   const added = campaign.addChallenger(strategy);
   cancelCurrent();
   selectedStage = nextStage();
   persist(); renderLobby(); previewStage();
   $('import-error').hidden = true;
-  $('import-status').textContent = `「${added.name}」已就位 · ${source} · 点击下方挑战按钮开始。`;
+  $('import-status').textContent = `「${added.name}」已就位。`;
   return added;
 }
 async function importFile(file) {
@@ -126,12 +129,20 @@ async function importFile(file) {
     const text = await file.text();
     if (sequence !== importSequence) return;
     const strategy = parseStrategyText(text);
-    installChallenger(strategy, '脚本上传');
+    installChallenger(strategy);
+    $('creator-dialog').close();
+    startChallenge(nextStage());
   } catch (error) {
     if (sequence !== importSequence) return;
     $('import-error').textContent = error.message || '文件无法读取，请重新选择。';
     $('import-error').hidden = false;
     $('import-status').textContent = '上传未成功，当前挑战者和进度保持原样。';
+    if ($('creator-dialog').open) {
+      $('reply-error').textContent = $('import-error').textContent;
+      $('reply-error').hidden = false;
+      $('repair-copy-button').hidden = true;
+      $('reply-error').scrollIntoView({block:'nearest'});
+    }
   }
 }
 function startChallenge(index = selectedStage) {
@@ -141,12 +152,13 @@ function startChallenge(index = selectedStage) {
     importSequence++;
     selectedStage = index; match = next;
     result = null; highlights = new Map(); shownHighlight = null; lastHighlightEvent = -1;
-    playback = 'playing'; countdown = 1.5; accumulator = 0; previousTime = null; finishElapsed = 0;
+    playback = document.hidden ? 'paused' : 'playing'; countdown = 1.5; accumulator = 0; previousTime = null; finishElapsed = 0;
     $('result-panel').hidden = true;
     $('import-error').hidden = true;
     $('import-status').textContent = `「${match.fighters[0].name}」正在挑战第 ${index+1} 关。`;
     audio.reset(); void audio.unlock();
     persist(); renderLobby(); updateBattle();
+    $('battle-section').focus({preventScroll:true});
     $('battle-section').scrollIntoView({behavior:'smooth',block:'start'});
   } catch (error) {
     $('import-error').textContent = error.message;
@@ -176,12 +188,13 @@ function renderResult() {
   $('result-panel').hidden = false;
   $('result-panel').dataset.outcome = won ? 'win' : draw ? 'draw' : 'loss';
   $('result-title').textContent = won ? (allCleared ? '三关通关，擂台属于你！' : `第 ${selectedStage+1} 关，挑战成功！`) : draw ? '平局，再决一次胜负。' : '挑战未通过，换个思路再来。';
-  $('result-copy').textContent = won ? (allCleared ? `「${match.fighters[0].name}」已完成全部挑战。你可以重温关卡，或上传另一位挑战者。` : `已解锁第 ${Math.min(result.completedCount+1,3)} 关。准备好就继续前进。`) : `${draw ? '平局不会解锁下一关。' : '你的通关进度已保留。'}${STAGES[selectedStage].hint}`;
+  $('result-copy').textContent = won ? (allCleared ? `「${match.fighters[0].name}」打通了整座擂台。` : '下一位守关者已就位。') : `${draw ? '再来一局，决出胜负。' : '你的进度已保留。'}${STAGES[selectedStage].hint}`;
   const a = match.fighters[0], b = match.fighters[1];
   $('result-stats').innerHTML = `<span><b>${Math.ceil(a.hp)} : ${Math.ceil(b.hp)}</b>剩余血量</span><span><b>${a.stats.maxCombo} HIT</b>最高连击</span><span><b>${a.stats.blocks}</b>成功格挡</span><span><b>${match.time.toFixed(1)} 秒</b>${match.finishReason === 'knockout' ? '击倒结束' : '时间到'}</span>`;
   $('result-next-button').hidden = !won || allCleared;
-  $('result-next-button').textContent = `继续挑战第 ${Math.min(result.completedCount+1,3)} 关 →`;
-  $('result-retry-button').textContent = won ? '再打这一关' : '再挑战一次';
+  $('result-next-button').textContent = '继续挑战 →';
+  $('result-retry-button').hidden = won && !allCleared;
+  $('result-retry-button').textContent = allCleared ? '再战最终关 →' : '再试一次 →';
   $('result-improve-button').textContent = won && allCleared ? '创建新的挑战者' : '让 AI 改进打法';
 }
 function captureHighlights() {
@@ -220,7 +233,7 @@ function updateBattle() {
   $('highlight-detail').textContent = shownHighlight ? replaceSide(shownHighlight.detail) : '连击、挡住必杀、打断大招，只在精彩时刻提醒。';
 }
 function promptForCreator() {
-  const base = buildParticipantPrompt({name:$('creator-name').value,style:$('creator-style').value,mode:'campaign'});
+  const base = buildParticipantPrompt({style:'auto',mode:'campaign'});
   if (!improvement) return base;
   return `${base}\n\n请结合这场真实挑战改进原策略。目标是击败下一次遇到的同关守擂人，别承诺必胜。只输出一份完整新策略。\n战报：${JSON.stringify(improvement.report)}\n原策略：${JSON.stringify(improvement.strategy)}`;
 }
@@ -235,7 +248,6 @@ function openCreator(improve = false) {
     strategy:clone(match.strategies[0]),
     report:{stage:STAGES[selectedStage].title,opponent:match.fighters[1].name,result:match.winner===0?'win':match.winner==='draw'?'draw':'loss',time:match.time,remainingHP:match.fighters.map(f=>f.hp),stats:match.fighters.map(f=>f.stats),hint:STAGES[selectedStage].hint},
   } : null;
-  if (improvement) $('creator-name').value = `${match.fighters[0].name.slice(0,20)}·改进`;
   if (playback === 'playing') { playback = 'paused'; accumulator = 0; updateBattle(); }
   $('reply-error').hidden = true; $('repair-copy-button').hidden = true;
   refreshPrompt();
@@ -287,10 +299,6 @@ $('challenger-file').addEventListener('change', event => {
   if (file) void importFile(file);
 });
 $('create-button').addEventListener('click', () => openCreator());
-$('trial-button').addEventListener('click', () => {
-  try { installChallenger({...clone(PRESETS[2]),name:'体验挑战者',tagline:'空中切入 · 先体验，再用你的 AI 改进'},'体验选手'); }
-  catch (error) { $('import-error').textContent=error.message; $('import-error').hidden=false; }
-});
 $('challenger-select').addEventListener('change', event => {
   try {
     campaign.select(event.target.value); cancelCurrent(); selectedStage=nextStage();
@@ -302,18 +310,9 @@ $('challenger-select').addEventListener('change', event => {
 $('remove-challenger-button').addEventListener('click', () => {
   const challenger=campaign.state.selectedChallenger;
   if (!challenger || !confirm(`移除「${challenger.name}」和它在此浏览器中的通关记录？原脚本文件不受影响。`)) return;
-  campaign.remove(challenger.id); cancelCurrent(); selectedStage=nextStage();
+  campaign.remove(challenger.id); cancelCurrent(); ensureChallenger(); selectedStage=nextStage();
   persist(); renderLobby(); previewStage();
   $('import-status').textContent='已移除挑战者，可重新上传脚本。';
-});
-$('stage-list').addEventListener('click', event => {
-  if (playback==='playing'||playback==='paused') return;
-  const button=event.target.closest('[data-stage]');
-  if (!button || button.disabled) return;
-  const index=Number(button.dataset.stage);
-  const state=campaign.state;
-  if (!Number.isInteger(index)||!state.selectedChallenger||index<0||index>=STAGES.length||index>state.selectedChallenger.completedCount) return;
-  cancelCurrent(); selectedStage=index; renderLobby(); previewStage();
 });
 $('challenge-button').addEventListener('click', () => startChallenge(lobbyStage()));
 $('pause-button').addEventListener('click', () => {
@@ -332,10 +331,12 @@ $('result-next-button').addEventListener('click', () => {
   if (!result?.won || result.completedCount>=STAGES.length) return;
   startChallenge(result.completedCount);
 });
-$('result-retry-button').addEventListener('click', () => { if(result) startChallenge(selectedStage); });
+$('result-retry-button').addEventListener('click', () => { if(result && (!result.won || result.completedCount===STAGES.length)) startChallenge(nextStage()); });
 $('result-improve-button').addEventListener('click', () => openCreator(!(result?.won&&result.completedCount===STAGES.length)));
-$('creator-dialog').addEventListener('close', () => { copySequence++; });
-for(const id of ['creator-name','creator-style']) $(id).addEventListener('input', () => { refreshPrompt(); saveDraft(); });
+$('creator-dialog').addEventListener('close', () => {
+  if ($('creator-dialog').open) return;
+  copySequence++; importSequence++;
+});
 $('reply-text').addEventListener('input', () => {
   importSequence++; refreshPrompt(); saveDraft();
   $('reply-install-button').disabled=!$('reply-text').value.trim();
@@ -347,8 +348,8 @@ $('reply-install-button').addEventListener('click', () => {
   if (!$('creator-dialog').open) return;
   try {
     const strategy=parseAiStrategyText($('reply-text').value);
-    installChallenger(strategy,'AI 回复'); saveDraft(); $('creator-dialog').close();
-    $('challenge-button').focus();
+    installChallenger(strategy); saveDraft(); $('creator-dialog').close();
+    startChallenge(nextStage());
   } catch(error) {
     $('reply-error').textContent=error.message; $('reply-error').hidden=false; $('repair-copy-button').hidden=false;
     $('reply-text').setAttribute('aria-invalid','true'); $('reply-error').scrollIntoView({block:'nearest'});
@@ -358,5 +359,5 @@ document.addEventListener('visibilitychange', () => {
   if(document.hidden&&playback==='playing'){playback='paused';accumulator=0;updateBattle();}
   previousTime=null;
 });
-restoreDraft(); selectedStage=nextStage(); renderLobby(); previewStage(); refreshPrompt();
+restoreDraft(); ensureChallenger(); selectedStage=nextStage(); renderLobby(); previewStage(); refreshPrompt();
 requestAnimationFrame(frame);
