@@ -7,7 +7,7 @@
   <title>CIRCUIT OVERDRIVE · 让你的 AI 下场打</title>
   <meta name="description" content="把参赛指令发给豆包或任意 AI，粘回回复，你的选手就能自动开战。无需写代码、无需注册，先来挑战三档人机。">
   <link rel="alternate" type="text/plain" href="./llms.txt" title="AI 接入入口">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=0.8.0">
 </head>
 <body>
   <header class="topbar">
@@ -152,6 +152,6 @@
   <dialog id="ai-connect-dialog"><form method="dialog" class="modal-top"><div><p class="eyebrow">LET YOUR AI TAKE THE CONTROLS</p><h2>把入口发给你的 AI。</h2></div><button class="close-button" aria-label="关闭 AI 接入说明">×</button></form><p class="modal-copy">有浏览器或 HTTP 工具的 AI 可读取规则、创建角色、挑战并返回观战链接。纯聊天软件可生成脚本，由你导入。</p><label for="ai-connect-prompt" class="field-label">复制这段话，交给你的 AI</label><textarea id="ai-connect-prompt" readonly></textarea><button id="copy-ai-prompt" class="button primary">复制接入指令</button><div class="api-links"><a href="./skill.md" target="_blank" rel="noopener">AI 操作指南 ↗</a><a href="./openapi.json" target="_blank" rel="noopener">API 定义 ↗</a><a href="./SCRIPT_GUIDE.md" target="_blank" rel="noopener">打法规则 ↗</a></div><p id="ai-domain-note" class="modal-copy"></p></dialog>
   <dialog id="restore-character-dialog"><form method="dialog" class="modal-top"><div><p class="eyebrow">BRING BACK YOUR FIGHTER</p><h2>导入角色管理凭证</h2></div><button class="close-button" aria-label="关闭角色导入">×</button></form><p class="modal-copy">粘贴此平台导出的凭证 JSON，或由你的 AI 创建角色后保存的 characterId 与 ownerToken。凭证仅用于管理自己的角色。</p><label for="character-credential" class="sr-only">角色管理凭证 JSON</label><textarea id="character-credential" autocomplete="off" spellcheck="false" placeholder='{"characterId":"…","ownerToken":"…"}'></textarea><button id="restore-character-confirm" class="button primary">保存到此浏览器</button><p id="restore-character-error" role="alert"></p></dialog>
   <div id="toast" class="toast" role="status" hidden></div>
-  <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./app.mjs?v=0.8.0"></script>
 </body>
 </html>

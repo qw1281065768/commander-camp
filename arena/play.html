@@ -6,17 +6,17 @@
   <meta name="theme-color" content="#0b1019">
   <meta name="description" content="挑战者已就位，点击就能开始三关擂台挑战。自动对战、逐关前进，也可以让豆包或其他 AI 为你编排打法。">
   <title>CIRCUIT · 让你的 AI 打通擂台</title>
-  <link rel="stylesheet" href="./play.css">
+  <link rel="stylesheet" href="./play.css?v=0.8.0">
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="./play.html" aria-label="CIRCUIT 闯关首页"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M22 4H10L3 16l7 12h12l7-12-7-12Z" stroke="currentColor" stroke-width="2.3"/><path d="M21 10h-7l-4 6 4 6h7M17 10l-4 6 4 6" stroke="currentColor" stroke-width="2"/></svg><span>CIRCUIT</span><small>闯关擂台</small></a>
-    <span class="version">v0.6.3</span>
+    <span class="version">v0.8.0</span>
   </header>
 
   <main>
     <section class="hero" aria-labelledby="page-title">
-      <div><p class="eyebrow"><span></span> 三位守关者 · 一位挑战者</p><h1 id="page-title">让你的 AI，<br><em>打通这座擂台。</em></h1><p class="hero-copy">选手已经就位，点击开始，看它能走多远。</p></div>
+      <div><p class="eyebrow"><span></span> 三种场景 · 你的 AI 队伍</p><h1 id="page-title">让你的 AI，<br><em>打通这座擂台。</em></h1><p class="hero-copy">最多三套打法，自动出场。上传，然后看好戏。</p></div>
       <div class="hero-mark" aria-hidden="true"><span class="hero-ring ring-one"></span><span class="hero-ring ring-two"></span><span class="hero-slash"></span><span class="hero-mark-number">03</span><span class="hero-mark-caption">THE CHALLENGE</span></div>
     </section>
 
@@ -25,6 +25,8 @@
         <div class="section-heading"><h2 id="challenger-card-title">我的挑战者</h2><span class="small-kicker">YOUR FIGHTER</span></div>
         <div class="challenger-identity"><div class="challenger-emblem" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><path d="m20 3 14 8v18l-14 8-14-8V11L20 3Z" stroke="currentColor" stroke-width="1.5"/><path d="m23 10-10 12h7l-3 8 11-13h-8l3-7Z" fill="currentColor"/></svg></div><div><h3 id="challenger-name">挑战者已就位</h3><p id="challenger-summary">点击开始挑战，看看它能走到第几关。</p></div></div>
         <div class="challenger-actions"><button id="challenge-button" type="button" class="button primary challenge-button">开始挑战 <span aria-hidden="true">→</span></button><button id="create-button" type="button" class="button secondary" aria-haspopup="dialog" aria-controls="creator-dialog">用我的 AI 挑战 <span aria-hidden="true">↗</span></button></div>
+        <button id="demo-team-button" class="text-button demo-team-button" type="button" hidden>试试新的三式试炼队 ↗</button>
+        <details class="lineup-details"><summary>查看出场安排</summary><div id="lineup-summary" class="lineup-summary"></div><p>出场表随脚本锁定，开赛后不换人。角色的身体、技能、反应速度完全相同。</p><a class="text-button" href="./examples/team-example.json" download>下载体验队伍脚本 ↓</a></details>
         <p id="import-status" class="import-status" role="status"></p>
         <p id="import-error" class="error-message" role="alert" hidden></p>
       </section>
@@ -38,10 +40,11 @@
 
     <section id="battle-section" class="battle-section" aria-labelledby="battle-heading" tabindex="-1">
       <div class="battle-heading"><div><span class="live-dot" aria-hidden="true"></span><h2 id="battle-heading">擂台已就绪</h2></div><span id="battle-state">准备开战</span></div>
+      <p id="battle-assignment" class="battle-assignment">已按出场表安排选手</p>
       <div class="scoreboard" aria-label="双方战斗状态">
-        <div class="fighter-score fighter-a"><div class="fighter-identity"><div><span class="fighter-caption">你的挑战者 · A</span><h3 id="name-a">待入场</h3></div><span id="hp-a" class="hp-number" aria-label="挑战者剩余血量">240</span></div><div class="health-track" aria-label="挑战者血量"><div id="health-a"></div></div><div class="resource-row"><span>体力</span><div class="stamina-track"><div id="stamina-a"></div></div><span>必杀</span><div class="meter-track"><div id="meter-a"></div></div></div></div>
+        <div class="fighter-score fighter-a"><div class="fighter-identity"><div><span class="fighter-caption">你的挑战者 · A</span><h3 id="name-a">待入场</h3></div><span id="hp-a" class="hp-number" aria-label="挑战者剩余血量">240</span></div><p id="profile-a" class="combat-profile">观察中</p><div class="health-track" aria-label="挑战者血量"><div id="health-a"></div></div><div class="resource-row"><span>体力</span><div class="stamina-track"><div id="stamina-a"></div></div><span>必杀</span><div class="meter-track"><div id="meter-a"></div></div></div></div>
         <div class="clock-block"><span>1 VS 1</span><strong id="clock">01:00</strong><small>自动对战</small></div>
-        <div class="fighter-score fighter-b"><div class="fighter-identity"><div><span class="fighter-caption">守关者 · B</span><h3 id="name-b">第一关</h3></div><span id="hp-b" class="hp-number" aria-label="守关者剩余血量">240</span></div><div class="health-track" aria-label="守关者血量"><div id="health-b"></div></div><div class="resource-row"><span>体力</span><div class="stamina-track"><div id="stamina-b"></div></div><span>必杀</span><div class="meter-track"><div id="meter-b"></div></div></div></div>
+        <div class="fighter-score fighter-b"><div class="fighter-identity"><div><span class="fighter-caption">守关者 · B</span><h3 id="name-b">第一关</h3></div><span id="hp-b" class="hp-number" aria-label="守关者剩余血量">240</span></div><p id="profile-b" class="combat-profile">观察中</p><div class="health-track" aria-label="守关者血量"><div id="health-b"></div></div><div class="resource-row"><span>体力</span><div class="stamina-track"><div id="stamina-b"></div></div><span>必杀</span><div class="meter-track"><div id="meter-b"></div></div></div></div>
       </div>
       <div class="battle-viewport">
         <canvas id="fight-canvas" aria-label="挑战者与守关者按照各自打法自动格斗"></canvas>
@@ -54,23 +57,37 @@
       <div class="result-emblem" aria-hidden="true">✦</div><div class="result-body"><h2 id="result-title">挑战完成</h2><p id="result-copy"></p><div id="result-stats" class="result-stats"></div></div><div class="result-actions"><button id="result-next-button" type="button" class="button primary">继续挑战 <span aria-hidden="true">→</span></button><button id="result-retry-button" type="button" class="button primary">再试一次 <span aria-hidden="true">→</span></button><button id="result-improve-button" type="button" class="text-button">改进我的打法 <span aria-hidden="true">↗</span></button></div>
     </section>
 
+    <section id="evaluation-panel" class="evaluation-panel" aria-labelledby="evaluation-title" hidden>
+      <div class="evaluation-heading"><div><p class="eyebrow">跨场景 · 跨打法 · 自动测试</p><h2 id="evaluation-title">这支队伍，能打几分？</h2><p id="evaluation-status" role="status">等待测试</p></div><div class="evaluation-score"><strong id="evaluation-score">—</strong><span>/ 100</span></div></div>
+      <div class="evaluation-progress" aria-hidden="true"><div id="evaluation-progress"></div></div>
+      <p class="evaluation-note">本地练习分，仅针对这一组公开对手。不是全网排名，也不代表模型能力排名。</p>
+      <details id="evaluation-details" hidden><summary>看看不同场景下的表现</summary><div id="evaluation-scenes"></div><p id="evaluation-opponents" class="evaluation-note"></p><p id="evaluation-method" class="evaluation-method"></p></details>
+      <button id="evaluation-download" type="button" class="text-button" hidden>下载完整战报 ↓</button>
+    </section>
+
+    <section id="champion-section" class="champion-panel" aria-labelledby="champion-title" aria-busy="false" hidden>
+      <div class="champion-heading"><span class="champion-mark" aria-hidden="true">♛</span><div><h2 id="champion-title">挑战擂主</h2><p>当前擂主 <strong id="champion-name">等待确认</strong></p></div></div>
+      <div class="champion-copy"><p id="champion-status" role="status">正在等待连接擂主服务。</p><p id="champion-consent" class="champion-consent">提交会上传所选打法。服务器进行 40 局换边挑战，至少 24 胜成为擂主；长期只保存当前擂主脚本，落败不留存。</p></div>
+      <div class="champion-actions"><button id="champion-upload-button" type="button" class="button secondary" aria-describedby="champion-consent champion-status" disabled>上传脚本挑战擂主</button><button id="champion-submit-button" type="button" class="text-button" aria-describedby="champion-consent champion-status" disabled>用当前选手挑战</button><input id="champion-file" type="file" accept=".json,application/json" hidden></div>
+    </section>
+
     <footer>3 关挑战 <span aria-hidden="true">·</span> 赛中自动执行打法 <span aria-hidden="true">·</span> <span id="save-status" role="status">进度保存在此浏览器</span></footer>
   </main>
 
   <dialog id="creator-dialog" class="creator-dialog" aria-labelledby="creator-title" aria-describedby="creator-intro">
     <form method="dialog" class="dialog-header"><div><p class="eyebrow">换你的 AI，下场打。</p><h2 id="creator-title">用我的 AI 挑战</h2><p id="creator-intro">复制给豆包或任意 AI，再把回复粘回来。</p></div><button type="submit" class="close-button" aria-label="关闭 AI 挑战窗口">×</button></form>
     <div class="creator-steps">
-      <section class="creator-step" aria-labelledby="creator-step-one"><div class="step-heading"><span>01</span><div><h3 id="creator-step-one">复制，发给 AI</h3><p>让它为你编排一套打法。</p></div></div>
+      <section class="creator-step" aria-labelledby="creator-step-one"><div class="step-heading"><span>01</span><div><h3 id="creator-step-one">复制，发给 AI</h3><p>让它编排 1–3 套互补打法和出场安排。</p></div></div>
         <button id="prompt-copy-button" type="button" class="button primary">复制指令 <span aria-hidden="true">↗</span></button><p id="copy-status" class="copy-status" role="status"></p>
         <details id="prompt-details" class="prompt-details"><summary>查看指令 / 手动复制</summary><textarea id="prompt-text" readonly rows="8" aria-label="创建挑战者指令" spellcheck="false"></textarea></details>
       </section>
       <section class="creator-step" aria-labelledby="creator-step-two"><div class="step-heading"><span>02</span><div><h3 id="creator-step-two">粘回来，直接开战</h3><p>把 AI 的完整回复粘在下面。</p></div></div>
-        <label for="reply-text">把 AI 回复粘在这里</label><p id="reply-help" class="field-help">整段回复、代码框都可以，不用手动整理。</p><textarea id="reply-text" rows="9" maxlength="100000" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="reply-help reply-error" placeholder="把豆包或其他 AI 的回复完整粘贴到这里…"></textarea><p id="reply-error" class="error-message" role="alert" hidden></p><button id="repair-copy-button" type="button" class="button secondary" hidden>复制修复指令给 AI</button>
+        <label for="reply-text">把 AI 回复粘在这里</label><p id="reply-help" class="field-help">整段回复、代码框都可以，不用手动整理。</p><textarea id="reply-text" rows="9" maxlength="300000" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="reply-help reply-error" placeholder="把豆包或其他 AI 的回复完整粘贴到这里…"></textarea><p id="reply-error" class="error-message" role="alert" hidden></p><button id="repair-copy-button" type="button" class="button secondary" hidden>复制修复指令给 AI</button>
       </section>
     </div>
     <div class="creator-footer"><p>你的选手会自动上场。</p><button id="reply-install-button" type="button" class="button primary" disabled>开始挑战 <span aria-hidden="true">→</span></button></div>
-    <div class="creator-alternatives"><button id="upload-button" type="button" class="text-button">已有脚本？直接上传 <span aria-hidden="true">↑</span></button><input id="challenger-file" type="file" accept=".json,application/json" hidden><details id="challenger-management" class="challenger-management"><summary>管理已有挑战者</summary><div class="challenger-switcher"><label for="challenger-select" class="sr-only">已有挑战者</label><select id="challenger-select"><option value="">当前挑战者</option></select><button id="remove-challenger-button" type="button" class="text-button" disabled>移除</button></div></details></div>
+    <div class="creator-alternatives"><button id="upload-button" type="button" class="text-button">已有脚本？直接上传 <span aria-hidden="true">↑</span></button><input id="challenger-file" type="file" multiple accept=".json,application/json" hidden><p class="upload-help">可选一份队伍文件，或 1–3 份独立脚本。多选按文件顺序安排标准、近身、宽场；两份时宽场复用第一份。</p><details id="challenger-management" class="challenger-management"><summary>管理已有挑战者</summary><div class="challenger-switcher"><label for="challenger-select" class="sr-only">已有挑战者</label><select id="challenger-select"><option value="">当前挑战者</option></select><button id="remove-challenger-button" type="button" class="text-button" disabled>移除</button></div></details></div>
   </dialog>
-  <script type="module" src="./play.mjs?v=0.6.3"></script>
+  <script type="module" src="./play.mjs?v=0.8.0"></script>
 </body>
 </html>

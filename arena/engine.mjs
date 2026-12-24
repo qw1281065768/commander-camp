@@ -1,4 +1,6 @@
 /** CIRCUIT / classic fighter: deterministic 60 Hz simulation, 10 Hz strategies. */
+import { validateScenario } from './scenarios.mjs?v=0.8.0';
+
 export const STEP = 1 / 60;
 export const RULESET_VERSION = '0.4.0';
 export const REACTION_DELAY = .1;
@@ -151,7 +153,11 @@ export function validateStrategy(input) {
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const rounded = value => Math.round(value * 10000) / 10000;
 const distance = (a, b) => Math.abs(a.x - b.x);
-const direction = (from, to) => to.x >= from.x ? 0 : Math.PI;
+// Scene v1 keeps the approach direction when fighters overlap horizontally
+// (for example, a jumper directly above a cornered opponent). Choosing right
+// at that tie made mirrored scene fights diverge. Legacy matches retain their
+// original tie behavior so existing deterministic match records stay valid.
+const direction = (state, from, to) => state.scenario && from.x === to.x ? from.facing : to.x >= from.x ? 0 : Math.PI;
 const facingSign = fighter => fighter.facing === 0 ? 1 : -1;
 const grounded = fighter => fighter.z <= .001 && fighter.vz <= 0;
 const CANCEL_ACTIONS = new Set(['heavy', 'uppercut', 'special']);
@@ -201,11 +207,12 @@ function emit(state, type, actor, target, text, extras = {}) {
   if (state.events.length > 120) state.events.splice(0, state.events.length - 120);
 }
 
-export function createMatch({ strategies = [PRESETS[0], PRESETS[1]], seed = 42, duration = 60, streamIds = [0, 1] } = {}) {
+export function createMatch({ strategies = [PRESETS[0], PRESETS[1]], seed = 42, duration = 60, streamIds = [0, 1], scenario } = {}) {
   if (!Array.isArray(strategies) || strategies.length !== 2) throw new Error('需要两套策略。');
   const checked = strategies.map(validateStrategy);
   if (checked.some(result => !result.valid)) throw new Error(checked.flatMap(result => result.errors).join('\n'));
   if (!Array.isArray(streamIds) || streamIds.length !== 2 || streamIds.some(id => !Number.isInteger(id) || id < 0 || id > 0xffffffff)) throw new Error('streamIds 需要两个 0–4294967295 的整数。');
+  const scene = scenario === undefined ? null : validateScenario(scenario);
   const safeSeed = Number.isFinite(seed) ? Math.trunc(seed) >>> 0 : 42;
   const state = {
     tick: 0, combatTick: 0, time: 0, visualTime: 0, hitstop: 0,
@@ -214,8 +221,8 @@ export function createMatch({ strategies = [PRESETS[0], PRESETS[1]], seed = 42, 
     observationFrames: [], publicHistory: [],
     strategies: checked.map(result => result.strategy), eventId: 0, attackId: 0, decisionId: 0, events: [],
     fighters: checked.map((result, id) => ({
-      id, name: result.strategy.name, x: id === 0 ? 300 : 700, y: 320, z: 0, vz: 0, radius: 25,
-      facing: id === 0 ? 0 : Math.PI, hp: 240, maxHp: 240, stamina: 100, meter: 0,
+      id, name: result.strategy.name, x: scene ? scene.spawn[id] : id === 0 ? 300 : 700, y: 320, z: 0, vz: 0, radius: 25,
+      facing: id === 0 ? 0 : Math.PI, hp: 240, maxHp: 240, stamina: 100, meter: scene?.initialMeter ?? 0,
       action: 'idle', actionId: null, phase: 'idle', actionElapsed: 0, actionDuration: 0,
       actionProgress: 0, phaseProgress: 0, ruleIndex: -1, ruleLabel: '等待策略执行',
       lastDecision: null, decisionTrace: null,
@@ -229,6 +236,7 @@ export function createMatch({ strategies = [PRESETS[0], PRESETS[1]], seed = 42, 
       stats: { damage: 0, hits: 0, attacks: 0, blocks: 0, dodges: 0, jumps: 0, specials: 0, maxCombo: 0, throws: 0, throwTechs: 0, punishes: 0, counterHits: 0 },
     })),
   };
+  if (scene) { state.scenario = scene; state.bounds = scene.bounds; }
   state.observationFrames.push(publicFrame(state));
   emit(state, 'start', null, null, 'ROUND 1 · FIGHT');
   return state;
@@ -236,6 +244,7 @@ export function createMatch({ strategies = [PRESETS[0], PRESETS[1]], seed = 42, 
 
 export function observe(state, index) {
   const self = state.fighters[index];
+  const bounds = state.bounds ?? BOUNDS;
   const cutoffTick = Math.max(0, state.combatTick - Math.round(REACTION_DELAY / STEP));
   const frame = state.observationFrames.findLast(item => item.tick <= cutoffTick) || state.observationFrames[0];
   const opponent = frame.fighters[1 - index];
@@ -267,7 +276,7 @@ export function observe(state, index) {
     'opponent.recentAttacks': count(event => event.kind === 'action' && ACTIONS[event.action].damage > 0),
     'opponent.lastAttack': lastAttack?.action || 'idle',
     'opponent.lastAttackAge': lastAttack ? state.time - lastAttack.time : 100,
-    time: state.time, edgeDistance: Math.min(self.x - BOUNDS.left, BOUNDS.right - self.x), observationDelay: state.time - frame.time,
+    time: state.time, edgeDistance: Math.min(self.x - bounds.left, bounds.right - self.x), observationDelay: state.time - frame.time,
   };
 }
 
@@ -400,7 +409,7 @@ function beginAction(state, fighter, selection) {
   fighter.lastDecision.actionId = fighter.actionId;
   fighter.actionElapsed = 0;
   fighter.actionDuration = definition.windup + definition.active + definition.recovery;
-  fighter.facing = direction(fighter, state.fighters[1 - fighter.id]);
+  fighter.facing = direction(state, fighter, state.fighters[1 - fighter.id]);
   fighter.ruleIndex = selection.ruleIndex; fighter.ruleLabel = selection.label;
   if (selection.ruleIndex >= 0) fighter.ruleReadyAt[selection.ruleIndex] = state.time + (selection.cooldown ?? 0);
   fighter.lastAction = selection.action; fighter.lastActionAt = state.time;
@@ -477,9 +486,10 @@ function resolveAttack(state, attacker) {
 
 function moveFighter(state, fighter) {
   const target = state.fighters[1 - fighter.id];
+  const bounds = state.bounds ?? BOUNDS;
   let inputV = 0;
   const free = fighter.hurtRemaining <= 0 && fighter.knockdownRemaining <= 0;
-  if (LOCOMOTION.has(fighter.action) && free) fighter.facing = direction(fighter, target);
+  if (LOCOMOTION.has(fighter.action) && free) fighter.facing = direction(state, fighter, target);
   if (grounded(fighter) && free) {
     if (fighter.phase === 'active' && ['move', 'retreat', 'strafe'].includes(fighter.action)) inputV = facingSign(fighter) * ACTIONS[fighter.action].speed * (fighter.action === 'move' ? 1 : -1);
     if (fighter.action === 'dash' && ['windup', 'active'].includes(fighter.phase)) inputV = facingSign(fighter) * 370;
@@ -487,7 +497,7 @@ function moveFighter(state, fighter) {
     if (fighter.canceledInto && fighter.action === 'heavy' && fighter.phase === 'windup') inputV = facingSign(fighter) * 160;
   }
   if (!grounded(fighter)) inputV += fighter.airVelocityX;
-  fighter.x = rounded(clamp(fighter.x + (inputV + fighter.knockbackV) * STEP, BOUNDS.left, BOUNDS.right));
+  fighter.x = rounded(clamp(fighter.x + (inputV + fighter.knockbackV) * STEP, bounds.left, bounds.right));
   fighter.knockbackV *= .86;
   if (Math.abs(fighter.knockbackV) < .5) fighter.knockbackV = 0;
   if (fighter.z > 0 || fighter.vz > 0) {
@@ -504,13 +514,14 @@ function moveFighter(state, fighter) {
 
 function separateFighters(state) {
   const [a, b] = state.fighters;
+  const bounds = state.bounds ?? BOUNDS;
   if (Math.abs(a.z - b.z) > 74) return;
   const gap = Math.abs(b.x - a.x), minimum = a.radius + b.radius;
   if (gap >= minimum) return;
   const sign = b.x >= a.x ? 1 : -1;
   const push = (minimum - gap) / 2;
-  a.x = rounded(clamp(a.x - sign * push, BOUNDS.left, BOUNDS.right));
-  b.x = rounded(clamp(b.x + sign * push, BOUNDS.left, BOUNDS.right));
+  a.x = rounded(clamp(a.x - sign * push, bounds.left, bounds.right));
+  b.x = rounded(clamp(b.x + sign * push, bounds.left, bounds.right));
 }
 
 function impactFor(state, attacker) {

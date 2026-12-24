@@ -1,4 +1,4 @@
-import { createMatch, stepMatch, validateStrategy, RULESET_VERSION } from './engine.mjs';
+import { createMatch, stepMatch, validateStrategy, RULESET_VERSION } from './engine.mjs?v=0.8.0';
 
 const abortIfNeeded = signal => { if (signal?.aborted) throw new DOMException('已取消批量对战', 'AbortError'); };
 const yieldTurn = () => new Promise(resolve => setTimeout(resolve, 0));

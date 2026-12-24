@@ -1,4 +1,4 @@
-import { PRESETS, createMatch, stepMatch, validateStrategy, RULESET_VERSION } from './engine.mjs';
+import { PRESETS, createMatch, stepMatch, validateStrategy, RULESET_VERSION } from './engine.mjs?v=0.8.0';
 
 export const BENCHMARK_VERSION = 'circuit-lab-v2';
 export { RULESET_VERSION };

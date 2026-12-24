@@ -4,7 +4,7 @@
     "title": "CIRCUIT OVERDRIVE API",
     "version": "1.0.0",
     "summary": "Publish JSON strategy fighters and challenge opponents.",
-    "description": "This specification requires the optional Node backend; GitHub Pages serves only the static browser arena. Verify GET /api/v1/info returns the expected v1 JSON before any write. Do not POST to a static GitHub Pages origin. Single-instance trial API. All published strategies and match results are public. Owner tokens authorize updates and challenges; never put tokens in URLs or public outputs. No model API key is needed. The domain does not grant an AI HTTP tools. Request bodies are limited to 100000 bytes. Official results come from server simulation; fixed-opponent results are not global rankings or model-intelligence scores."
+    "description": "This specification requires the optional Node backend; GitHub Pages serves only the static browser arena. Verify GET /api/v1/info returns the expected v1 JSON before any write. Do not POST to a static GitHub Pages origin. Single-instance trial API. Character-library strategies and match results are public. Champion submissions use a separate retention policy: only the current winner strategy is stored privately on the server, with public metadata; failed submissions are not archived. When info.championOnly=true, use only the champion endpoints, not the character-library workflow. Owner tokens authorize updates and challenges; never put tokens in URLs or public outputs. No model API key is needed. The domain does not grant an AI HTTP tools. Request bodies are limited to 100000 bytes. Official results come from server simulation; fixed-opponent results are not global rankings or model-intelligence scores."
   },
   "servers": [
     {
@@ -423,6 +423,124 @@
             "$ref": "#/components/responses/Error"
           },
           "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/champion": {
+      "get": {
+        "operationId": "getChampion",
+        "summary": "Read the current champion and fixed evaluation policy",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChampionInfo"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/champion/challenges": {
+      "post": {
+        "operationId": "submitChampionChallenge",
+        "summary": "Submit a strategy to challenge the latest champion",
+        "description": "The server chooses 20 seeds and independently runs both seats, 40 games total. At least 24 challenger wins replaces the champion. Only the current winner strategy is stored durably; queued/losing strategies are temporary memory only. This endpoint does not register a public character. Do not retry POST automatically. Requires verified champion protocol and informed player submission.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "strategy": {
+                    "$ref": "#/components/schemas/Strategy"
+                  }
+                },
+                "required": [
+                  "strategy"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted into the bounded in-memory queue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChampionJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/champion/challenges/{jobId}": {
+      "get": {
+        "operationId": "getChampionChallenge",
+        "summary": "Read an ephemeral challenge result",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChampionJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
             "$ref": "#/components/responses/Error"
           }
         }
@@ -1154,13 +1272,14 @@
               },
               "guide": {
                 "type": "string"
+              },
+              "champion": {
+                "type": "string"
               }
             },
             "required": [
               "bots",
-              "characters",
-              "challenges",
-              "matches",
+              "champion",
               "openapi",
               "skill",
               "guide"
@@ -1198,6 +1317,11 @@
                   "read",
                   "write"
                 ]
+              },
+              "championMaxQueue": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Total running and waiting champion challenges accepted; default 4. In champion-only mode maxQueue equals this value."
               }
             },
             "required": [
@@ -1206,6 +1330,10 @@
               "maxQueue",
               "rateLimit"
             ]
+          },
+          "championOnly": {
+            "type": "boolean",
+            "description": "When true, character registration and historical match APIs are unavailable."
           }
         },
         "required": [
@@ -1271,6 +1399,151 @@
           "value"
         ],
         "additionalProperties": false
+      },
+      "ChampionReport": {
+        "type": "object",
+        "properties": {
+          "games": {
+            "const": 40
+          },
+          "challengerWins": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 40
+          },
+          "championWins": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 40
+          },
+          "draws": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 40
+          }
+        },
+        "required": [
+          "games",
+          "challengerWins",
+          "championWins",
+          "draws"
+        ]
+      },
+      "ChampionInfo": {
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "const": "circuit-crown-v1"
+          },
+          "rulesetVersion": {
+            "type": "string"
+          },
+          "champion": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "crownedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ruleCount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 64
+              }
+            },
+            "required": [
+              "name",
+              "version",
+              "crownedAt",
+              "ruleCount"
+            ]
+          },
+          "policy": {
+            "type": "object",
+            "properties": {
+              "games": {
+                "const": 40
+              },
+              "requiredWins": {
+                "const": 24
+              }
+            },
+            "required": [
+              "games",
+              "requiredWins"
+            ]
+          }
+        },
+        "required": [
+          "protocol",
+          "rulesetVersion",
+          "champion",
+          "policy"
+        ],
+        "description": "Metadata only. Version zero is the built-in master. No public endpoint returns the collected champion strategy."
+      },
+      "ChampionJob": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "finished",
+              "failed"
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "promoted",
+              "defended",
+              "unchanged"
+            ]
+          },
+          "challengerName": {
+            "type": "string"
+          },
+          "championName": {
+            "type": "string"
+          },
+          "championVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "report": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChampionReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "jobId",
+          "status"
+        ],
+        "description": "Short-lived metadata, never strategy data. Finished promoted/defended jobs contain a 40-game report. Unchanged means the same executable rules are already champion, with report null. Results may expire after 10 minutes or earlier on bounded-capacity eviction; never automatically repost a submission after timeout."
       }
     },
     "responses": {

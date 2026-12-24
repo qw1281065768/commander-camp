@@ -1,0 +1,1902 @@
+{
+  "format": "circuit-team-v1",
+  "name": "三式试炼队",
+  "strategies": [
+    {
+      "id": "team-pressure-v1",
+      "name": "截锋",
+      "tagline": "中距突进 · 对空截击 · 命中追击",
+      "description": "用突进拳截住中距离起手，近身轻拳打中再接重拳或必杀。持续逼近会承担被提前防守反击的风险。",
+      "rules": [
+        {
+          "label": "确认命中，必杀完成追击",
+          "when": {
+            "all": [
+              {
+                "field": "self.canCancel",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "self.meter",
+                "op": "gte",
+                "value": 100
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 180
+              }
+            ]
+          },
+          "action": "special"
+        },
+        {
+          "label": "抓长收招，保留过的必杀兑现",
+          "when": {
+            "all": [
+              {
+                "field": "self.meter",
+                "op": "gte",
+                "value": 100
+              },
+              {
+                "field": "opponent.recoveryRemaining",
+                "op": "gte",
+                "value": 0.43
+              },
+              {
+                "field": "opponent.grounded",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 178
+              }
+            ]
+          },
+          "action": "special"
+        },
+        {
+          "label": "确认命中，混合快速升龙收尾",
+          "when": {
+            "all": [
+              {
+                "field": "self.canCancel",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 108
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 28
+              }
+            ]
+          },
+          "action": "uppercut",
+          "chance": 0.08,
+          "cooldown": 2
+        },
+        {
+          "label": "确认命中，重拳前踏完成连段",
+          "when": {
+            "field": "self.canCancel",
+            "op": "eq",
+            "value": 1
+          },
+          "action": "heavy"
+        },
+        {
+          "label": "空中目标可及，飞踢压落",
+          "when": {
+            "all": [
+              {
+                "field": "self.z",
+                "op": "gt",
+                "value": 20
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 138
+              }
+            ]
+          },
+          "action": "airkick"
+        },
+        {
+          "label": "近距离高点，升龙抢下空中进攻",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.z",
+                "op": "gt",
+                "value": 34
+              },
+              {
+                "field": "opponent.z",
+                "op": "lte",
+                "value": 103
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 112
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 28
+              },
+              {
+                "any": [
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "jump"
+                  },
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "airkick"
+                  }
+                ]
+              }
+            ]
+          },
+          "action": "uppercut"
+        },
+        {
+          "label": "空中来袭，站防等待落点",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.z",
+                "op": "gt",
+                "value": 25
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 175
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 20
+              },
+              {
+                "any": [
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "jump"
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "opponent.action",
+                        "op": "eq",
+                        "value": "airkick"
+                      },
+                      {
+                        "field": "opponent.phase",
+                        "op": "neq",
+                        "value": "recovery"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "action": "guard"
+        },
+        {
+          "label": "必杀已经起手，站防守住三段",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "special"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 185
+              },
+              {
+                "any": [
+                  {
+                    "field": "opponent.phase",
+                    "op": "eq",
+                    "value": "windup"
+                  },
+                  {
+                    "field": "opponent.phase",
+                    "op": "eq",
+                    "value": "active"
+                  }
+                ]
+              }
+            ]
+          },
+          "action": "guard"
+        },
+        {
+          "label": "近身起投，后闪脱离",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "throw"
+              },
+              {
+                "field": "opponent.phase",
+                "op": "eq",
+                "value": "windup"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 85
+              }
+            ]
+          },
+          "action": "dodge"
+        },
+        {
+          "label": "低扫起手，蹲防应对",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "sweep"
+              },
+              {
+                "field": "opponent.phase",
+                "op": "eq",
+                "value": "windup"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 134
+              }
+            ]
+          },
+          "action": "crouchGuard"
+        },
+        {
+          "label": "看到重拳起手，站防应对",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "heavy"
+              },
+              {
+                "field": "opponent.phase",
+                "op": "eq",
+                "value": "windup"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 132
+              }
+            ]
+          },
+          "action": "guard"
+        },
+        {
+          "label": "读到踢击起手，站防迎击",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "kick"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 175
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 22
+              },
+              {
+                "any": [
+                  {
+                    "field": "opponent.phase",
+                    "op": "eq",
+                    "value": "windup"
+                  },
+                  {
+                    "field": "opponent.phase",
+                    "op": "eq",
+                    "value": "active"
+                  }
+                ]
+              }
+            ]
+          },
+          "action": "guard"
+        },
+        {
+          "label": "已经预判地面进攻，保持防御覆盖起手",
+          "when": {
+            "all": [
+              {
+                "field": "self.action",
+                "op": "eq",
+                "value": "guard"
+              },
+              {
+                "field": "self.lastActionAge",
+                "op": "lt",
+                "value": 0.5
+              },
+              {
+                "field": "opponent.phase",
+                "op": "neq",
+                "value": "recovery"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 180
+              }
+            ]
+          },
+          "action": "guard"
+        },
+        {
+          "label": "近身防守明显，投技拆防",
+          "when": {
+            "all": [
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 72
+              },
+              {
+                "field": "opponent.grounded",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "opponent.hurtRemaining",
+                "op": "lte",
+                "value": 0
+              },
+              {
+                "any": [
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "guard"
+                  },
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "crouchGuard"
+                  },
+                  {
+                    "field": "opponent.recentGuards",
+                    "op": "gte",
+                    "value": 2
+                  }
+                ]
+              }
+            ]
+          },
+          "action": "throw",
+          "chance": 0.75,
+          "cooldown": 1.4
+        },
+        {
+          "label": "蹲防露出上段，重拳择中",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "crouchGuard"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 116
+              }
+            ]
+          },
+          "action": "heavy"
+        },
+        {
+          "label": "对手收招，轻拳夺回主动",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recoveryRemaining",
+                "op": "gte",
+                "value": 0.18
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 108
+              }
+            ]
+          },
+          "action": "jab"
+        },
+        {
+          "label": "对手长招落空，踢击惩罚",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recoveryRemaining",
+                "op": "gte",
+                "value": 0.36
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 163
+              }
+            ]
+          },
+          "action": "kick"
+        },
+        {
+          "label": "站防露出下段，低扫破局",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "guard"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 122
+              }
+            ]
+          },
+          "action": "sweep"
+        },
+        {
+          "label": "看到近身轻拳，下蹲使其落空",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "jab"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 112
+              },
+              {
+                "field": "opponent.phase",
+                "op": "eq",
+                "value": "windup"
+              }
+            ]
+          },
+          "action": "duck"
+        },
+        {
+          "label": "体力告急，后撤恢复",
+          "when": {
+            "field": "self.stamina",
+            "op": "lt",
+            "value": 18
+          },
+          "action": "retreat"
+        },
+        {
+          "label": "近期频繁地面踢击，预判站防再还击",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recentAttacks",
+                "op": "gte",
+                "value": 2
+              },
+              {
+                "field": "opponent.lastAttack",
+                "op": "eq",
+                "value": "kick"
+              },
+              {
+                "field": "opponent.recentJumps",
+                "op": "eq",
+                "value": 0
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 175
+              },
+              {
+                "field": "distance",
+                "op": "gt",
+                "value": 112
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 25
+              }
+            ]
+          },
+          "action": "guard",
+          "chance": 0.35,
+          "cooldown": 1.2
+        },
+        {
+          "label": "近期爱防，进一步逼近投打距离",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recentGuards",
+                "op": "gte",
+                "value": 1
+              },
+              {
+                "field": "distance",
+                "op": "gt",
+                "value": 70
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 168
+              },
+              {
+                "field": "self.stamina",
+                "op": "gt",
+                "value": 28
+              }
+            ]
+          },
+          "action": "move",
+          "chance": 0.9,
+          "cooldown": 0.1
+        },
+        {
+          "label": "上次攻击被挡，前跳换层进攻",
+          "when": {
+            "all": [
+              {
+                "field": "self.lastAttackResult",
+                "op": "eq",
+                "value": "blocked"
+              },
+              {
+                "field": "distance",
+                "op": "gt",
+                "value": 135
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 210
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 42
+              }
+            ]
+          },
+          "action": "jump",
+          "chance": 0.3,
+          "cooldown": 3
+        },
+        {
+          "label": "近期只顾轻拳，在接近路线上提前截击",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recentAttacks",
+                "op": "gte",
+                "value": 3
+              },
+              {
+                "field": "opponent.lastAttack",
+                "op": "eq",
+                "value": "jab"
+              },
+              {
+                "field": "opponent.recentLows",
+                "op": "eq",
+                "value": 0
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 112
+              },
+              {
+                "any": [
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "move"
+                  },
+                  {
+                    "field": "opponent.phase",
+                    "op": "eq",
+                    "value": "idle"
+                  }
+                ]
+              }
+            ]
+          },
+          "action": "jab"
+        },
+        {
+          "label": "近期低段频繁，预判蹲防",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recentLows",
+                "op": "gte",
+                "value": 2
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 130
+              }
+            ]
+          },
+          "action": "crouchGuard",
+          "chance": 0.12,
+          "cooldown": 1.5
+        },
+        {
+          "label": "近期常投，提前跳出近身",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recentThrows",
+                "op": "gte",
+                "value": 2
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 80
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 32
+              }
+            ]
+          },
+          "action": "jump",
+          "chance": 0.6,
+          "cooldown": 2.4
+        },
+        {
+          "label": "近期多次轻拳，混合下蹲预判",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recentAttacks",
+                "op": "gte",
+                "value": 3
+              },
+              {
+                "field": "opponent.lastAttack",
+                "op": "eq",
+                "value": "jab"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 108
+              },
+              {
+                "field": "opponent.phase",
+                "op": "neq",
+                "value": "recovery"
+              }
+            ]
+          },
+          "action": "duck",
+          "chance": 0.12,
+          "cooldown": 1.2
+        },
+        {
+          "label": "突进拳切入中距离",
+          "when": {
+            "all": [
+              {
+                "field": "distance",
+                "op": "gt",
+                "value": 110
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 182
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 26
+              },
+              {
+                "field": "opponent.grounded",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "opponent.knockdownRemaining",
+                "op": "lte",
+                "value": 0.13
+              }
+            ]
+          },
+          "action": "dash",
+          "chance": 1
+        },
+        {
+          "label": "贴身轻拳，争取命中确认",
+          "when": {
+            "field": "distance",
+            "op": "lte",
+            "value": 100
+          },
+          "action": "jab"
+        },
+        {
+          "label": "前进争取有效距离",
+          "when": null,
+          "action": "move"
+        }
+      ]
+    },
+    {
+      "id": "team-counter-v1",
+      "name": "铁壁",
+      "tagline": "提前站防 · 收招还击",
+      "description": "地面对手进入交锋范围就提前站防，等收招再轻拳或踢击还手。擅长挡住直接的进攻，低段和投技会考验防线。",
+      "rules": [
+        {
+          "label": "确认命中，必杀完成追击",
+          "when": {
+            "all": [
+              {
+                "field": "self.canCancel",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "self.meter",
+                "op": "gte",
+                "value": 100
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 180
+              }
+            ]
+          },
+          "action": "special"
+        },
+        {
+          "label": "抓长收招，保留过的必杀兑现",
+          "when": {
+            "all": [
+              {
+                "field": "self.meter",
+                "op": "gte",
+                "value": 100
+              },
+              {
+                "field": "opponent.recoveryRemaining",
+                "op": "gte",
+                "value": 0.43
+              },
+              {
+                "field": "opponent.grounded",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 178
+              }
+            ]
+          },
+          "action": "special"
+        },
+        {
+          "label": "确认命中，混合快速升龙收尾",
+          "when": {
+            "all": [
+              {
+                "field": "self.canCancel",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 108
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 28
+              }
+            ]
+          },
+          "action": "uppercut",
+          "chance": 0.08,
+          "cooldown": 2
+        },
+        {
+          "label": "确认命中，重拳前踏完成连段",
+          "when": {
+            "field": "self.canCancel",
+            "op": "eq",
+            "value": 1
+          },
+          "action": "heavy"
+        },
+        {
+          "label": "空中目标可及，飞踢压落",
+          "when": {
+            "all": [
+              {
+                "field": "self.z",
+                "op": "gt",
+                "value": 20
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 138
+              }
+            ]
+          },
+          "action": "airkick"
+        },
+        {
+          "label": "地面对手在可交手距离，提前护住上身",
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "distance",
+                    "op": "gte",
+                    "value": 0
+                  },
+                  {
+                    "field": "distance",
+                    "op": "lte",
+                    "value": 182
+                  }
+                ]
+              },
+              {
+                "field": "opponent.grounded",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "opponent.phase",
+                "op": "neq",
+                "value": "recovery"
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 24
+              }
+            ]
+          },
+          "action": "guard"
+        },
+        {
+          "label": "空中来袭，站防等待落点",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.z",
+                "op": "gt",
+                "value": 25
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 175
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 20
+              },
+              {
+                "any": [
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "jump"
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "opponent.action",
+                        "op": "eq",
+                        "value": "airkick"
+                      },
+                      {
+                        "field": "opponent.phase",
+                        "op": "neq",
+                        "value": "recovery"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "action": "guard"
+        },
+        {
+          "label": "必杀已经起手，站防守住三段",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "special"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 185
+              },
+              {
+                "any": [
+                  {
+                    "field": "opponent.phase",
+                    "op": "eq",
+                    "value": "windup"
+                  },
+                  {
+                    "field": "opponent.phase",
+                    "op": "eq",
+                    "value": "active"
+                  }
+                ]
+              }
+            ]
+          },
+          "action": "guard"
+        },
+        {
+          "label": "近身起投，后闪脱离",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "throw"
+              },
+              {
+                "field": "opponent.phase",
+                "op": "eq",
+                "value": "windup"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 85
+              }
+            ]
+          },
+          "action": "dodge"
+        },
+        {
+          "label": "低扫起手，蹲防应对",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "sweep"
+              },
+              {
+                "field": "opponent.phase",
+                "op": "eq",
+                "value": "windup"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 134
+              }
+            ]
+          },
+          "action": "crouchGuard"
+        },
+        {
+          "label": "看到重拳起手，站防应对",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "heavy"
+              },
+              {
+                "field": "opponent.phase",
+                "op": "eq",
+                "value": "windup"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 132
+              }
+            ]
+          },
+          "action": "guard"
+        },
+        {
+          "label": "读到踢击起手，站防迎击",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "kick"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 175
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 22
+              },
+              {
+                "any": [
+                  {
+                    "field": "opponent.phase",
+                    "op": "eq",
+                    "value": "windup"
+                  },
+                  {
+                    "field": "opponent.phase",
+                    "op": "eq",
+                    "value": "active"
+                  }
+                ]
+              }
+            ]
+          },
+          "action": "guard"
+        },
+        {
+          "label": "已经预判地面进攻，保持防御覆盖起手",
+          "when": {
+            "all": [
+              {
+                "field": "self.action",
+                "op": "eq",
+                "value": "guard"
+              },
+              {
+                "field": "self.lastActionAge",
+                "op": "lt",
+                "value": 0.5
+              },
+              {
+                "field": "opponent.phase",
+                "op": "neq",
+                "value": "recovery"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 180
+              }
+            ]
+          },
+          "action": "guard"
+        },
+        {
+          "label": "近身防守明显，投技拆防",
+          "when": {
+            "all": [
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 72
+              },
+              {
+                "field": "opponent.grounded",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "opponent.hurtRemaining",
+                "op": "lte",
+                "value": 0
+              },
+              {
+                "any": [
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "guard"
+                  },
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "crouchGuard"
+                  },
+                  {
+                    "field": "opponent.recentGuards",
+                    "op": "gte",
+                    "value": 2
+                  }
+                ]
+              }
+            ]
+          },
+          "action": "throw",
+          "chance": 0.75,
+          "cooldown": 1.4
+        },
+        {
+          "label": "蹲防露出上段，重拳择中",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "crouchGuard"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 116
+              }
+            ]
+          },
+          "action": "heavy"
+        },
+        {
+          "label": "对手收招，轻拳夺回主动",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recoveryRemaining",
+                "op": "gte",
+                "value": 0.18
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 108
+              }
+            ]
+          },
+          "action": "jab"
+        },
+        {
+          "label": "对手长招落空，踢击惩罚",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recoveryRemaining",
+                "op": "gte",
+                "value": 0.36
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 163
+              }
+            ]
+          },
+          "action": "kick"
+        },
+        {
+          "label": "站防露出下段，低扫破局",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "guard"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 122
+              }
+            ]
+          },
+          "action": "sweep"
+        },
+        {
+          "label": "看到近身轻拳，下蹲使其落空",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "jab"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 112
+              },
+              {
+                "field": "opponent.phase",
+                "op": "eq",
+                "value": "windup"
+              }
+            ]
+          },
+          "action": "duck"
+        },
+        {
+          "label": "体力告急，后撤恢复",
+          "when": {
+            "field": "self.stamina",
+            "op": "lt",
+            "value": 18
+          },
+          "action": "retreat"
+        },
+        {
+          "label": "近期频繁地面踢击，预判站防再还击",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recentAttacks",
+                "op": "gte",
+                "value": 2
+              },
+              {
+                "field": "opponent.lastAttack",
+                "op": "eq",
+                "value": "kick"
+              },
+              {
+                "field": "opponent.recentJumps",
+                "op": "eq",
+                "value": 0
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 175
+              },
+              {
+                "field": "distance",
+                "op": "gt",
+                "value": 112
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 25
+              }
+            ]
+          },
+          "action": "guard",
+          "chance": 0.35,
+          "cooldown": 1.2
+        },
+        {
+          "label": "近期爱防，进一步逼近投打距离",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recentGuards",
+                "op": "gte",
+                "value": 1
+              },
+              {
+                "field": "distance",
+                "op": "gt",
+                "value": 70
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 168
+              },
+              {
+                "field": "self.stamina",
+                "op": "gt",
+                "value": 28
+              }
+            ]
+          },
+          "action": "move",
+          "chance": 0.9,
+          "cooldown": 0.1
+        },
+        {
+          "label": "上次攻击被挡，前跳换层进攻",
+          "when": {
+            "all": [
+              {
+                "field": "self.lastAttackResult",
+                "op": "eq",
+                "value": "blocked"
+              },
+              {
+                "field": "distance",
+                "op": "gt",
+                "value": 135
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 210
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 42
+              }
+            ]
+          },
+          "action": "jump",
+          "chance": 0.3,
+          "cooldown": 3
+        },
+        {
+          "label": "近期只顾轻拳，在接近路线上提前截击",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recentAttacks",
+                "op": "gte",
+                "value": 3
+              },
+              {
+                "field": "opponent.lastAttack",
+                "op": "eq",
+                "value": "jab"
+              },
+              {
+                "field": "opponent.recentLows",
+                "op": "eq",
+                "value": 0
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 112
+              },
+              {
+                "any": [
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "move"
+                  },
+                  {
+                    "field": "opponent.phase",
+                    "op": "eq",
+                    "value": "idle"
+                  }
+                ]
+              }
+            ]
+          },
+          "action": "jab"
+        },
+        {
+          "label": "近期低段频繁，预判蹲防",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recentLows",
+                "op": "gte",
+                "value": 2
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 130
+              }
+            ]
+          },
+          "action": "crouchGuard",
+          "chance": 0.12,
+          "cooldown": 1.5
+        },
+        {
+          "label": "近期常投，提前跳出近身",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recentThrows",
+                "op": "gte",
+                "value": 2
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 80
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 32
+              }
+            ]
+          },
+          "action": "jump",
+          "chance": 0.6,
+          "cooldown": 2.4
+        },
+        {
+          "label": "近期多次轻拳，混合下蹲预判",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.recentAttacks",
+                "op": "gte",
+                "value": 3
+              },
+              {
+                "field": "opponent.lastAttack",
+                "op": "eq",
+                "value": "jab"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 108
+              },
+              {
+                "field": "opponent.phase",
+                "op": "neq",
+                "value": "recovery"
+              }
+            ]
+          },
+          "action": "duck",
+          "chance": 0.12,
+          "cooldown": 1.2
+        },
+        {
+          "label": "踢击远端提前出手，混合空挥风险",
+          "when": {
+            "all": [
+              {
+                "field": "distance",
+                "op": "gt",
+                "value": 163
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 175
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 30
+              },
+              {
+                "field": "opponent.z",
+                "op": "lte",
+                "value": 18
+              }
+            ]
+          },
+          "action": "kick",
+          "chance": 0.45,
+          "cooldown": 0.7
+        },
+        {
+          "label": "贴身轻拳，争取命中确认",
+          "when": {
+            "field": "distance",
+            "op": "lte",
+            "value": 100
+          },
+          "action": "jab"
+        },
+        {
+          "label": "远端踢击，截住接近路线",
+          "when": {
+            "field": "distance",
+            "op": "lte",
+            "value": 163
+          },
+          "action": "kick"
+        },
+        {
+          "label": "前进争取有效距离",
+          "when": null,
+          "action": "move"
+        }
+      ]
+    },
+    {
+      "id": "team-aerial-v1",
+      "name": "凌空",
+      "tagline": "前跳飞踢 · 地面确认 · 留力再进",
+      "description": "先防住可见的突进和拳击，在地面空当起跳飞踢；近身轻拳命中后追击。低体力且有退路才后撤，靠近场边会留在原地恢复。",
+      "rules": [
+        {
+          "label": "命中确认且能量满，必杀追击",
+          "when": {
+            "all": [
+              {
+                "field": "self.canCancel",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "self.meter",
+                "op": "gte",
+                "value": 100
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 180
+              }
+            ]
+          },
+          "action": "special"
+        },
+        {
+          "label": "对手长收招，必杀兑现",
+          "when": {
+            "all": [
+              {
+                "field": "self.meter",
+                "op": "gte",
+                "value": 100
+              },
+              {
+                "field": "opponent.recoveryRemaining",
+                "op": "gte",
+                "value": 0.43
+              },
+              {
+                "field": "opponent.grounded",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 178
+              }
+            ]
+          },
+          "action": "special"
+        },
+        {
+          "label": "地面命中后，前踏重拳衔接",
+          "when": {
+            "all": [
+              {
+                "field": "self.canCancel",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 146
+              }
+            ]
+          },
+          "action": "heavy"
+        },
+        {
+          "label": "进入飞踢有效距离，空中切入",
+          "when": {
+            "all": [
+              {
+                "field": "self.z",
+                "op": "gt",
+                "value": 18
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 150
+              }
+            ]
+          },
+          "action": "airkick"
+        },
+        {
+          "label": "对手跃起，升龙拳迎击",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.z",
+                "op": "gt",
+                "value": 28
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 112
+              }
+            ]
+          },
+          "action": "uppercut"
+        },
+        {
+          "label": "必杀已起手，站防守住三段",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "special"
+              },
+              {
+                "field": "opponent.phase",
+                "op": "neq",
+                "value": "recovery"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 185
+              }
+            ]
+          },
+          "action": "guard"
+        },
+        {
+          "label": "看到低扫起手，蹲防应对",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "sweep"
+              },
+              {
+                "field": "opponent.phase",
+                "op": "eq",
+                "value": "windup"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 134
+              }
+            ]
+          },
+          "action": "crouchGuard"
+        },
+        {
+          "label": "近身起投，前跳脱离",
+          "when": {
+            "all": [
+              {
+                "field": "opponent.action",
+                "op": "eq",
+                "value": "throw"
+              },
+              {
+                "field": "opponent.phase",
+                "op": "eq",
+                "value": "windup"
+              },
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 85
+              }
+            ]
+          },
+          "action": "jump"
+        },
+        {
+          "label": "体力不足且有退路，后撤恢复",
+          "when": {
+            "all": [
+              {
+                "field": "self.stamina",
+                "op": "lt",
+                "value": 24
+              },
+              {
+                "field": "edgeDistance",
+                "op": "gt",
+                "value": 84
+              }
+            ]
+          },
+          "action": "retreat"
+        },
+        {
+          "label": "体力不足且靠近边界，停步回体",
+          "when": {
+            "all": [
+              {
+                "field": "self.stamina",
+                "op": "lt",
+                "value": 24
+              },
+              {
+                "field": "edgeDistance",
+                "op": "lte",
+                "value": 84
+              }
+            ]
+          },
+          "action": "idle"
+        },
+        {
+          "label": "地面看到突进或拳击，先防再起跳",
+          "when": {
+            "all": [
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 182
+              },
+              {
+                "field": "self.grounded",
+                "op": "eq",
+                "value": 1
+              },
+              {
+                "field": "self.stamina",
+                "op": "gte",
+                "value": 24
+              },
+              {
+                "field": "opponent.phase",
+                "op": "neq",
+                "value": "recovery"
+              },
+              {
+                "any": [
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "dash"
+                  },
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "jab"
+                  },
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "heavy"
+                  },
+                  {
+                    "field": "opponent.action",
+                    "op": "eq",
+                    "value": "uppercut"
+                  }
+                ]
+              }
+            ]
+          },
+          "action": "guard"
+        },
+        {
+          "label": "近身轻拳，衔接连段",
+          "when": {
+            "field": "distance",
+            "op": "lte",
+            "value": 104
+          },
+          "action": "jab"
+        },
+        {
+          "label": "地面踢击只惩罚收招",
+          "when": {
+            "all": [
+              {
+                "field": "distance",
+                "op": "lte",
+                "value": 159
+              },
+              {
+                "field": "opponent.phase",
+                "op": "eq",
+                "value": "recovery"
+              }
+            ]
+          },
+          "action": "kick"
+        },
+        {
+          "label": "地面空当，前跳抢占高度",
+          "when": {
+            "all": [
+              {
+                "field": "distance",
+                "op": "gt",
+                "value": 106
+              },
+              {
+                "field": "distance",
+                "op": "lt",
+                "value": 260
+              },
+              {
+                "field": "self.stamina",
+                "op": "gt",
+                "value": 40
+              },
+              {
+                "field": "opponent.phase",
+                "op": "neq",
+                "value": "windup"
+              },
+              {
+                "field": "opponent.action",
+                "op": "neq",
+                "value": "uppercut"
+              }
+            ]
+          },
+          "action": "jump"
+        },
+        {
+          "label": "接近飞踢距离",
+          "when": null,
+          "action": "move"
+        }
+      ]
+    }
+  ],
+  "lineup": {
+    "standard": 0,
+    "close": 1,
+    "wide": 2
+  }
+}

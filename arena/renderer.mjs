@@ -1,5 +1,5 @@
 // Side-view arcade presentation. Combat and every impact come from engine state.
-import { ACTIONS, BOUNDS } from './engine.mjs';
+import { ACTIONS, BOUNDS } from './engine.mjs?v=0.8.0';
 
 const PALETTES = [
   { accent:'#8bf3ff', light:'#e6fdff', glow:'#33cafa', skin:'#d6b7a0', skinLight:'#ffe0bf', skinDark:'#92796a', jacket:'#c5e1e8', jacketLight:'#f5fcfa', jacketDark:'#4c7a8e', shirt:'#22445a', pants:'#354e6b', pantsLight:'#7798b9', pantsDark:'#1a2e47', boot:'#2a4057', hair:'#eef7f5', hairDark:'#8aa2ac', trim:'#26c0e0' },
@@ -282,7 +282,8 @@ export class ArenaRenderer {
     ctx.save();ctx.globalAlpha=.2;polygon(ctx,[pt(385,542),pt(630,542),pt(652,554),pt(369,554)],'#91a3ae');ctx.restore();
     for(let x=395;x<628;x+=28)line(ctx,pt(x,543),pt(x-8,553),'#172735',10);
     // Faint visible arena limits coincide with the engine's horizontal bounds.
-    for(const[x,color]of[[projectX(BOUNDS.left),'#5dc4e3'],[projectX(BOUNDS.right),'#e08a5e']]){ctx.save();ctx.globalAlpha=.32;line(ctx,pt(x-19,493),pt(x+19,493),color,2);ctx.restore();}
+    const bounds=state.bounds??BOUNDS;
+    for(const[x,color]of[[projectX(bounds.left),'#5dc4e3'],[projectX(bounds.right),'#e08a5e']]){ctx.save();ctx.globalAlpha=.32;line(ctx,pt(x-19,493),pt(x+19,493),color,2);ctx.restore();}
   }
   drawGroundEffects(ctx,state){
     const t=now(state);

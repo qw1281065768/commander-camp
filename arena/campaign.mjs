@@ -1,11 +1,15 @@
-import { createMatch, PRESETS, RULESET_VERSION, validateStrategy } from './engine.mjs';
-import { BOTS } from './bots.mjs';
-import { BONUS_OPPONENT } from './bonus-bot.mjs';
+import { createMatch, PRESETS, RULESET_VERSION, validateStrategy } from './engine.mjs?v=0.8.0';
+import { BOTS } from './bots.mjs?v=0.8.0';
+import { BONUS_OPPONENT } from './bonus-bot.mjs?v=0.8.0';
+import { createTeamSnapshot, teamKey } from './team.mjs?v=0.8.0';
+import { createScenario } from './scenarios.mjs?v=0.8.0';
 
 export const CAMPAIGN_SCHEMA_VERSION = 1;
 export const MAX_CHALLENGERS = 8;
 export const CAMPAIGN_STORAGE_KEY = 'circuit.local-campaign.v1';
-const MAX_SAVED_BYTES = 2_000_000;
+// Eight accepted 300 KB teams, including their escaped local identity strings.
+// Browser quota failures are reported by the UI rather than claimed as saves.
+const MAX_SAVED_BYTES = 8_000_000;
 const MAX_ATTEMPT = 0xffffffff - 42;
 const clone = value => JSON.parse(JSON.stringify(value));
 const freeze = value => {
@@ -15,6 +19,7 @@ const freeze = value => {
 const snapshot = value => freeze(clone(value));
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const progress = value => Number.isInteger(value) && value >= 0 && value <= 3 ? value : 0;
+export const STAGE_SCENES = Object.freeze(['standard', 'close', 'wide']);
 
 export const STAGES = freeze([
   { id: 'rookie', botId: BOTS[0].id, title: '初阶陪练', subtitle: '先站稳，再出手', description: '对手会主动靠近，用轻拳持续进攻。', hint: '让你的策略兼顾有效距离和命中后的追击。' },
@@ -81,19 +86,22 @@ export class Campaign {
     for (const entry of data.challengers.slice(0, 64)) {
       if (this.#challengers.length >= MAX_CHALLENGERS) break;
       if (!object(entry)) continue;
-      let strategy;
-      try { strategy = normalize(entry.strategy); } catch { continue; }
-      let key = strategyKey(strategy);
-      const completedCount = entry.strategyKey === key ? progress(entry.completedCount) : 0;
+      let strategy, team = null;
+      try {
+        if (entry.team) { team = createTeamSnapshot(entry.team); strategy = team.strategies[team.lineup.standard]; }
+        else strategy = normalize(entry.strategy);
+      } catch { continue; }
+      let key = team ? teamKey(team) : strategyKey(strategy);
+      const completedCount = (team ? entry.teamKey : entry.strategyKey) === key ? progress(entry.completedCount) : 0;
       // Upgrade only the old built-in trial, keeping the progress bound to it.
-      if (strategy.id === legacyTrial.id && key === legacyTrialKey) {
+      if (!team && strategy.id === legacyTrial.id && key === legacyTrialKey) {
         strategy = TRIAL_CHALLENGER;
         key = strategyKey(strategy);
       }
       if (known.has(key)) continue;
       const id = typeof entry.id === 'string' && /^challenger-[1-9]\d{0,7}$/.test(entry.id) && !ids.has(entry.id) ? entry.id : this.#newChallengerId(ids);
       ids.add(id); known.add(key);
-      this.#challengers.push({ id, name: strategy.name, strategy: freeze(strategy), key, completedCount });
+      this.#challengers.push({ id, name: team?.name || strategy.name, strategy: freeze(strategy), ...(team ? { team } : {}), key, completedCount });
     }
     this.#selectedId = this.#challengers.some(entry => entry.id === data.selectedId) ? data.selectedId : this.#challengers[0]?.id || null;
   }
@@ -123,12 +131,13 @@ export class Campaign {
   }
 
   addChallenger(input) {
-    const strategy = normalize(input);
-    const key = strategyKey(strategy);
+    const team = input?.format === 'circuit-team-v1' ? createTeamSnapshot(input) : null;
+    const strategy = team ? team.strategies[team.lineup.standard] : normalize(input);
+    const key = team ? teamKey(team) : strategyKey(strategy);
     let entry = this.#challengers.find(challenger => challenger.key === key);
     if (!entry) {
       if (this.#challengers.length >= MAX_CHALLENGERS) throw new Error('最多保留 8 位挑战者，请先移除一位再导入。');
-      entry = { id: this.#newChallengerId(), name: strategy.name, strategy: freeze(strategy), key, completedCount: 0 };
+      entry = { id: this.#newChallengerId(), name: team?.name || strategy.name, strategy: freeze(strategy), ...(team ? { team } : {}), key, completedCount: 0 };
       this.#challengers.push(entry);
     }
     return this.select(entry.id);
@@ -169,13 +178,19 @@ export class Campaign {
     const seed = 41 + number;
     const { strategy: bonusStrategy, ...stageInfo } = stage;
     const opponent = bonusStrategy || BOTS.find(bot => bot.id === stage.botId).strategy;
-    const match = createMatch({ strategies: [challenger.strategy, opponent], seed });
+    // Legacy single challengers retain their original campaign. Teams commit
+    // the complete lineup at import; scene selection never reads the opponent.
+    const sceneId = STAGE_SCENES[stageIndex % STAGE_SCENES.length];
+    const slot = challenger.team ? challenger.team.lineup[sceneId] : 0;
+    const strategy = challenger.team ? challenger.team.strategies[slot] : challenger.strategy;
+    const scenario = challenger.team ? createScenario(sceneId, seed) : null;
+    const match = createMatch({ strategies: [strategy, opponent], seed, ...(scenario ? { scenario } : {}) });
     // The engine only reads strategies. Freeze this match's own normalized
     // copies so the in-progress script cannot drift from its captured entrant.
     freeze(match.strategies);
-    const attempt = snapshot({ id: `attempt-${number}`, challengerId: challenger.id, stageIndex, stageId: stage.id, stage: stageInfo, seed, strategy: challenger.strategy });
+    const attempt = snapshot({ id: `attempt-${number}`, challengerId: challenger.id, stageIndex, stageId: stage.id, stage: stageInfo, seed, strategy, slot, ...(scenario ? { scenario, team: challenger.team } : {}) });
     this.#nextAttempt++;
-    this.#active = { match, snapshot: attempt, strategies: JSON.stringify(match.strategies) };
+    this.#active = { match, snapshot: attempt, strategies: JSON.stringify(match.strategies), scenario: JSON.stringify(match.scenario), bounds: JSON.stringify(match.bounds) };
     return match;
   }
 
@@ -197,7 +212,7 @@ export class Campaign {
     const validFighters = Array.isArray(fighters) && fighters.length === 2 && fighters.every((fighter, index) => fighter.id === index && Number.isFinite(fighter.hp) && fighter.hp >= 0 && fighter.hp <= fighter.maxHp);
     const expectedWinner = validFighters ? fighters[0].hp === fighters[1].hp ? 'draw' : fighters[0].hp > fighters[1].hp ? 0 : 1 : null;
     const terminal = validFighters && (match.finishReason === 'knockout' ? fighters.some(fighter => fighter.hp === 0) : match.finishReason === 'timeout' && match.time >= match.duration && fighters.every(fighter => fighter.hp > 0));
-    if (!validFighters || !terminal || match.winner !== expectedWinner || !finish || finish.actor !== (expectedWinner === 'draw' ? null : expectedWinner) || finish.time !== match.time || match.seed !== active.snapshot.seed || match.rulesetVersion !== RULESET_VERSION || JSON.stringify(match.strategies) !== active.strategies) {
+    if (!validFighters || !terminal || match.winner !== expectedWinner || !finish || finish.actor !== (expectedWinner === 'draw' ? null : expectedWinner) || finish.time !== match.time || match.seed !== active.snapshot.seed || match.rulesetVersion !== RULESET_VERSION || JSON.stringify(match.strategies) !== active.strategies || JSON.stringify(match.scenario) !== active.scenario || JSON.stringify(match.bounds) !== active.bounds) {
       this.cancel();
       return rejected('对局结果不完整或与开始时不一致，请重新挑战。');
     }
@@ -212,7 +227,7 @@ export class Campaign {
     return {
       schemaVersion: CAMPAIGN_SCHEMA_VERSION, rulesetVersion: RULESET_VERSION,
       selectedId: this.#selectedId, nextAttempt: this.#nextAttempt,
-      challengers: this.#challengers.map(entry => ({ id: entry.id, strategy: clone(entry.strategy), strategyKey: entry.key, completedCount: entry.completedCount })),
+      challengers: this.#challengers.map(entry => ({ id: entry.id, ...(entry.team ? { team: clone(entry.team), teamKey: entry.key } : { strategy: clone(entry.strategy), strategyKey: entry.key }), completedCount: entry.completedCount })),
     };
   }
 }

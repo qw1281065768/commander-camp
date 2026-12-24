@@ -1,4 +1,4 @@
-import { RULESET_VERSION } from './engine.mjs';
+import { RULESET_VERSION } from './engine.mjs?v=0.8.0';
 export const REPLAY_RULESET = RULESET_VERSION;
 
 export class ArenaApiError extends Error {

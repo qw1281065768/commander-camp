@@ -1,4 +1,4 @@
-import { ACTIONS } from './engine.mjs';
+import { ACTIONS } from './engine.mjs?v=0.8.0';
 
 const sideName = side => side === 0 ? 'A苍蓝' : 'B赤焰';
 const side = value => value === 0 || value === 1;

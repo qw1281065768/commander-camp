@@ -1,4 +1,4 @@
-import { validateStrategy } from './engine.mjs';
+import { validateStrategy } from './engine.mjs?v=0.8.0';
 
 export const MAX_SCRIPT_BYTES = 100000;
 
@@ -61,9 +61,9 @@ function jsonCandidates(text) {
  * top-level JSON object surrounded by prose. Never repair JSON or descend into
  * a wrapper/array. The entire reply, including prose, shares the file size cap.
  */
-export function parseAiStrategyText(text) {
+export function parseAiStrategyText(text, { parseDocument = parseStrategyText, maxBytes = MAX_SCRIPT_BYTES } = {}) {
   if (typeof text !== 'string') throw new Error('无法读取粘贴内容，请粘贴 AI 返回的 JSON 策略。');
-  if (new TextEncoder().encode(text).length > MAX_SCRIPT_BYTES) throw new Error('粘贴内容请小于 100 KB，包含前后的解释文字。');
+  if (new TextEncoder().encode(text).length > maxBytes) throw new Error(`粘贴内容请小于 ${maxBytes / 1000} KB，包含前后的解释文字。`);
   const source = text.replace(/^\uFEFF/, '').trim();
   if (!source) throw new Error('还没有粘贴内容，请复制 AI 返回的 JSON 策略。');
 
@@ -71,7 +71,7 @@ export function parseAiStrategyText(text) {
   // inside arrays, wrapper objects or JSON strings for a different document.
   let wholeJson = false;
   try { JSON.parse(source); wholeJson = true; } catch { /* inspect formatting */ }
-  if (wholeJson) return parseStrategyText(source);
+  if (wholeJson) return parseDocument(source);
 
   const fences = [...source.matchAll(/^[ \t]*```([^\r\n]*)\r?$/gm)];
   if (fences.length) {
@@ -85,7 +85,7 @@ export function parseAiStrategyText(text) {
     if (jsonCandidates(outside).length) throw new Error(AMBIGUOUS_REPLY);
     const body = source.slice(start, end).trim();
     if (jsonCandidates(body).length > 1) throw new Error(AMBIGUOUS_REPLY);
-    return parseStrategyText(body);
+    return parseDocument(body);
   }
 
   const candidates = jsonCandidates(source);
@@ -93,5 +93,5 @@ export function parseAiStrategyText(text) {
   const outside = candidates.reduce((remaining, candidate) => remaining.replace(candidate, ''), source);
   if (outside.includes('```')) throw new Error('代码块没有正确闭合，请复制完整的 JSON 代码块。');
   if (!candidates.length) throw new Error('没有找到 JSON 策略，请粘贴完整 JSON 或单个 JSON 代码块。');
-  return parseStrategyText(candidates[0]);
+  return parseDocument(candidates[0]);
 }

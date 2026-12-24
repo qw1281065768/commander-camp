@@ -1,15 +1,15 @@
-import { ACTIONS, PRESETS, createMatch, stepMatch } from './engine.mjs';
-import { ArenaRenderer } from './renderer.mjs';
-import { CombatAudio } from './audio.mjs';
-import { evaluateStrategy } from './benchmark.mjs';
-import { MAX_SCRIPT_BYTES, parseStrategyText, parseAiStrategyText } from './script-io.mjs';
-import { buildParticipantPrompt } from './participant-prompt.mjs';
-import { BOTS } from './bots.mjs';
-import { initOnlineArena } from './online.mjs';
-import { replayAgrees } from './api-client.mjs';
-import { evaluateDuel } from './duel.mjs';
-import { ACTION_HELP, describeFighter, describeExchange } from './commentary.mjs';
-import { collectHighlights } from './highlights.mjs';
+import { ACTIONS, PRESETS, createMatch, stepMatch } from './engine.mjs?v=0.8.0';
+import { ArenaRenderer } from './renderer.mjs?v=0.8.0';
+import { CombatAudio } from './audio.mjs?v=0.8.0';
+import { evaluateStrategy } from './benchmark.mjs?v=0.8.0';
+import { MAX_SCRIPT_BYTES, parseStrategyText, parseAiStrategyText } from './script-io.mjs?v=0.8.0';
+import { buildParticipantPrompt } from './participant-prompt.mjs?v=0.8.0';
+import { BOTS } from './bots.mjs?v=0.8.0';
+import { initOnlineArena } from './online.mjs?v=0.8.0';
+import { replayAgrees } from './api-client.mjs?v=0.8.0';
+import { evaluateDuel } from './duel.mjs?v=0.8.0';
+import { ACTION_HELP, describeFighter, describeExchange } from './commentary.mjs?v=0.8.0';
+import { collectHighlights } from './highlights.mjs?v=0.8.0';
 
 const $ = id => document.getElementById(id);
 const clone = value => JSON.parse(JSON.stringify(value));
