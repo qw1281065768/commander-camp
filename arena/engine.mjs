@@ -1,5 +1,5 @@
 /** CIRCUIT / classic fighter: deterministic 60 Hz simulation, 10 Hz strategies. */
-import { validateScenario } from './scenarios.mjs?v=0.8.0';
+import { validateScenario } from './scenarios.mjs?v=0.8.1';
 
 export const STEP = 1 / 60;
 export const RULESET_VERSION = '0.4.0';

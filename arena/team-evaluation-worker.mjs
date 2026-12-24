@@ -1,5 +1,5 @@
-import { evaluateTeam } from './team-evaluation.mjs?v=0.8.0';
-import { BENCHMARK_OPPONENTS } from './roster.mjs?v=0.8.0';
+import { evaluateTeam } from './team-evaluation.mjs?v=0.8.1';
+import { BENCHMARK_OPPONENTS } from './roster.mjs?v=0.8.1';
 
 // A dedicated worker keeps all 54 complete simulations off the drawing thread.
 self.onmessage = async ({ data }) => {

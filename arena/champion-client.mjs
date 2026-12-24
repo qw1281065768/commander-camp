@@ -1,5 +1,5 @@
-import { RULESET_VERSION, validateStrategy } from './engine.mjs?v=0.8.0';
-import { MAX_SCRIPT_BYTES, parseStrategyText } from './script-io.mjs?v=0.8.0';
+import { RULESET_VERSION, validateStrategy } from './engine.mjs?v=0.8.1';
+import { MAX_SCRIPT_BYTES, parseStrategyText } from './script-io.mjs?v=0.8.1';
 
 const PROTOCOL = 'circuit-crown-v1';
 const GAMES = 40;

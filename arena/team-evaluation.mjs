@@ -1,6 +1,6 @@
-import { createMatch, stepMatch, RULESET_VERSION, validateStrategy } from './engine.mjs?v=0.8.0';
-import { createScenario, SCENARIOS, SCENARIO_VERSION } from './scenarios.mjs?v=0.8.0';
-import { createTeamSnapshot, TEAM_SCENES } from './team.mjs?v=0.8.0';
+import { createMatch, stepMatch, RULESET_VERSION, validateStrategy } from './engine.mjs?v=0.8.1';
+import { createScenario, SCENARIOS, SCENARIO_VERSION } from './scenarios.mjs?v=0.8.1';
+import { createTeamSnapshot, TEAM_SCENES } from './team.mjs?v=0.8.1';
 
 export const TEAM_EVALUATION_VERSION = 'circuit-team-evaluation-v1';
 export const DEFAULT_SEEDS_PER_SCENE = 3;

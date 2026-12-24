@@ -1,5 +1,5 @@
-import { BOTS } from './bots.mjs?v=0.8.0';
-import { arenaRequest, REPLAY_RULESET } from './api-client.mjs?v=0.8.0';
+import { BOTS } from './bots.mjs?v=0.8.1';
+import { arenaRequest, REPLAY_RULESET } from './api-client.mjs?v=0.8.1';
 
 const $ = id => document.getElementById(id);
 const safe = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));

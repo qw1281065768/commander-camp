@@ -1,6 +1,6 @@
-import { PRESETS, validateStrategy } from './engine.mjs?v=0.8.0';
-import { BOTS } from './bots.mjs?v=0.8.0';
-import { BONUS_OPPONENT } from './bonus-bot.mjs?v=0.8.0';
+import { PRESETS, validateStrategy } from './engine.mjs?v=0.8.1';
+import { BOTS } from './bots.mjs?v=0.8.1';
+import { BONUS_OPPONENT } from './bonus-bot.mjs?v=0.8.1';
 
 const condition = (field, op, value) => ({ field, op, value });
 const all = (...items) => ({ all: items });

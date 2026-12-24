@@ -1,5 +1,5 @@
 // Side-view arcade presentation. Combat and every impact come from engine state.
-import { ACTIONS, BOUNDS } from './engine.mjs?v=0.8.0';
+import { ACTIONS, BOUNDS } from './engine.mjs?v=0.8.1';
 
 const PALETTES = [
   { accent:'#8bf3ff', light:'#e6fdff', glow:'#33cafa', skin:'#d6b7a0', skinLight:'#ffe0bf', skinDark:'#92796a', jacket:'#c5e1e8', jacketLight:'#f5fcfa', jacketDark:'#4c7a8e', shirt:'#22445a', pants:'#354e6b', pantsLight:'#7798b9', pantsDark:'#1a2e47', boot:'#2a4057', hair:'#eef7f5', hairDark:'#8aa2ac', trim:'#26c0e0' },

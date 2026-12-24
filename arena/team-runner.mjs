@@ -1,4 +1,4 @@
-import { createTeamSnapshot } from './team.mjs?v=0.8.0';
+import { createTeamSnapshot } from './team.mjs?v=0.8.1';
 
 export const PRACTICE_SEED = 80501;
 export function runTeamEvaluation(input, { signal, onProgress, seed = PRACTICE_SEED } = {}) {
@@ -7,7 +7,7 @@ export function runTeamEvaluation(input, { signal, onProgress, seed = PRACTICE_S
     let worker;
     const aborted = () => new DOMException('测试已取消，不计入完整成绩。', 'AbortError');
     if (signal?.aborted) { reject(aborted()); return; }
-    try { worker = new Worker(new URL('./team-evaluation-worker.mjs?v=0.8.0', import.meta.url), { type: 'module' }); }
+    try { worker = new Worker(new URL('./team-evaluation-worker.mjs?v=0.8.1', import.meta.url), { type: 'module' }); }
     catch { reject(new Error('此浏览器未能启动综合测试。当前格斗与闯关仍可继续。')); return; }
     let finished = false;
     const finish = (error, value) => {

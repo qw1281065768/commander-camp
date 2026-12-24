@@ -1,8 +1,8 @@
-import { createMatch, PRESETS, RULESET_VERSION, validateStrategy } from './engine.mjs?v=0.8.0';
-import { BOTS } from './bots.mjs?v=0.8.0';
-import { BONUS_OPPONENT } from './bonus-bot.mjs?v=0.8.0';
-import { createTeamSnapshot, teamKey } from './team.mjs?v=0.8.0';
-import { createScenario } from './scenarios.mjs?v=0.8.0';
+import { createMatch, PRESETS, RULESET_VERSION, validateStrategy } from './engine.mjs?v=0.8.1';
+import { BOTS } from './bots.mjs?v=0.8.1';
+import { BONUS_OPPONENT } from './bonus-bot.mjs?v=0.8.1';
+import { createTeamSnapshot, teamKey } from './team.mjs?v=0.8.1';
+import { createScenario } from './scenarios.mjs?v=0.8.1';
 
 export const CAMPAIGN_SCHEMA_VERSION = 1;
 export const MAX_CHALLENGERS = 8;

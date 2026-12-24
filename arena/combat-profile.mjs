@@ -1,4 +1,4 @@
-import { ACTIONS } from './engine.mjs?v=0.8.0';
+import { ACTIONS } from './engine.mjs?v=0.8.1';
 
 const attackActions = Object.keys(ACTIONS).filter(action => ACTIONS[action].damage > 0);
 const side = value => value === 0 || value === 1;

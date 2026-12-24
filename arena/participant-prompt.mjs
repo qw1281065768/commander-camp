@@ -1,4 +1,4 @@
-import { ACTIONS, RULESET_VERSION, REACTION_DELAY, HISTORY_WINDOW } from './engine.mjs?v=0.8.0';
+import { ACTIONS, RULESET_VERSION, REACTION_DELAY, HISTORY_WINDOW } from './engine.mjs?v=0.8.1';
 
 const STYLES = Object.freeze({
   auto: '由你自主设计：以逐步击败守关者为目标，自主决定打法和动作组合，无需询问玩家偏好。',

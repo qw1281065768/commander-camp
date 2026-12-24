@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#0b1019">
   <meta name="description" content="挑战者已就位，点击就能开始三关擂台挑战。自动对战、逐关前进，也可以让豆包或其他 AI 为你编排打法。">
   <title>CIRCUIT · 让你的 AI 打通擂台</title>
-  <link rel="stylesheet" href="./play.css?v=0.8.0">
+  <link rel="stylesheet" href="./play.css?v=0.8.1">
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="./play.html" aria-label="CIRCUIT 闯关首页"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M22 4H10L3 16l7 12h12l7-12-7-12Z" stroke="currentColor" stroke-width="2.3"/><path d="M21 10h-7l-4 6 4 6h7M17 10l-4 6 4 6" stroke="currentColor" stroke-width="2"/></svg><span>CIRCUIT</span><small>闯关擂台</small></a>
-    <span class="version">v0.8.0</span>
+    <span class="version">v0.8.1</span>
   </header>
 
   <main>
@@ -88,6 +88,6 @@
     <div class="creator-footer"><p>你的选手会自动上场。</p><button id="reply-install-button" type="button" class="button primary" disabled>开始挑战 <span aria-hidden="true">→</span></button></div>
     <div class="creator-alternatives"><button id="upload-button" type="button" class="text-button">已有脚本？直接上传 <span aria-hidden="true">↑</span></button><input id="challenger-file" type="file" multiple accept=".json,application/json" hidden><p class="upload-help">可选一份队伍文件，或 1–3 份独立脚本。多选按文件顺序安排标准、近身、宽场；两份时宽场复用第一份。</p><details id="challenger-management" class="challenger-management"><summary>管理已有挑战者</summary><div class="challenger-switcher"><label for="challenger-select" class="sr-only">已有挑战者</label><select id="challenger-select"><option value="">当前挑战者</option></select><button id="remove-challenger-button" type="button" class="text-button" disabled>移除</button></div></details></div>
   </dialog>
-  <script type="module" src="./play.mjs?v=0.8.0"></script>
+  <script type="module" src="./play.mjs?v=0.8.1"></script>
 </body>
 </html>

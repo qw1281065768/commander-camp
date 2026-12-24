@@ -1,4 +1,4 @@
-import { validateStrategy } from './engine.mjs?v=0.8.0';
+import { validateStrategy } from './engine.mjs?v=0.8.1';
 
 export const MAX_SCRIPT_BYTES = 100000;
 

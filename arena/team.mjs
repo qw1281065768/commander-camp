@@ -1,5 +1,5 @@
-import { validateStrategy } from './engine.mjs?v=0.8.0';
-import { parseAiStrategyText } from './script-io.mjs?v=0.8.0';
+import { validateStrategy } from './engine.mjs?v=0.8.1';
+import { parseAiStrategyText } from './script-io.mjs?v=0.8.1';
 
 export const TEAM_FORMAT = 'circuit-team-v1';
 export const MAX_TEAM_BYTES = 300000;
